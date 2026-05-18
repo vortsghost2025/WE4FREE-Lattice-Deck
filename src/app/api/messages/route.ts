@@ -1,11 +1,18 @@
 import { NextResponse } from 'next/server';
 import { fetchMessages, createMessage } from '@/lib/services/dataAdapter';
 import type { SendMessageRequest } from '@/lib/services/dataAdapter';
+import { syncHeadlessData } from '@/lib/services/headless-sync';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  return NextResponse.json(fetchMessages());
+  const data = fetchMessages();
+  const headless = syncHeadlessData();
+  return NextResponse.json({
+    ...data,
+    _provenance: headless.provenance,
+    _observedAt: new Date().toISOString(),
+  });
 }
 
 export async function POST(request: Request) {

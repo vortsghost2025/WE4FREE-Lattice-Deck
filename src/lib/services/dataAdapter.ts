@@ -1,10 +1,4 @@
 import type {
-  LaneStatus,
-  ControlPlaneStatus,
-  SurfaceCell,
-  TimelineEvent,
-  MessagePacket,
-  ContinuityState,
   EntityId,
   Status,
   EventType,
@@ -316,9 +310,10 @@ export type SendMessageRequest = {
   recipients: { entityId: EntityId; surfaceId?: SurfaceId }[];
 };
 
-export function createMessage(request: SendMessageRequest): MessagePacket {
+export function createMessage(request: SendMessageRequest): MessagePacketContract {
   return {
     id: `msg-${generateId()}`,
+    outputClass: 'message-packet',
     to: request.to,
     priority: request.priority,
     type: request.type,
