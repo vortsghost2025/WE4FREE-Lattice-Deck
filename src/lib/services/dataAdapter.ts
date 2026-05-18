@@ -178,6 +178,19 @@ function mapHeadlessLaneToContinuity(lane: HeadlessLaneData): ContinuityStateCon
 }
 
 function mapKucoinToContinuity(kucoin: KucoinData): ContinuityStateContract {
+  // Data-unavailable branch: both SSH sources are null (e.g. SSH unreachable)
+  if (!kucoin.sessionState && !kucoin.heartbeat) {
+    return {
+      laneId: 'kucoin' as EntityId,
+      currentStep: 'STOP',
+      passRate: 0,
+      status: 'yellow',
+      lastUpdated: new Date().toISOString(),
+      details: 'No kucoin data available (SSH unreachable)',
+      outputClass: 'continuity-state',
+    };
+  }
+
   const hasError = kucoin.sessionState?.error !== null && kucoin.sessionState?.error !== undefined;
   const isRunning = kucoin.sessionState?.runtime_status === 'running';
   const isColdStart = kucoin.heartbeat?.status === 'COLD_START';

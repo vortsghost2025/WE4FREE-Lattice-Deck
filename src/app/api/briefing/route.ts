@@ -85,15 +85,15 @@ export async function GET() {
   });
 
   const rawLanes: any[] = [...lanes];
-  if (kcSession || kcHeartbeat) {
-    rawLanes.push({
-      lane: 'kucoin',
-      identity_status: kcHeartbeat?.status === 'COLD_START' ? 'cold_start' : kcSession?.status || 'unknown',
-      chains_active: kcStatus === 'active' ? 1 : 0,
-      commits_today: 0,
-      alerts: { critical: 0, high: 0, total: 0 },
-    });
-  }
+  // Always include kucoin in rawLanes regardless of SSH success — omission
+  // creates inconsistency with /api/status, /api/lanes, /api/continuity, /api/matrix
+  rawLanes.push({
+    lane: 'kucoin',
+    identity_status: kcHeartbeat?.status === 'COLD_START' ? 'cold_start' : kcSession?.status || 'unknown',
+    chains_active: kcStatus === 'active' ? 1 : 0,
+    commits_today: 0,
+    alerts: { critical: 0, high: 0, total: 0 },
+  });
 
   const activeLanes = allLanes;
 

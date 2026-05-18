@@ -1,16 +1,16 @@
 # WE4FREE Lattice Deck — Project Context
 
-## Current State (2026-05-18 T04:25)
+## Current State (2026-05-18 T06:55)
 
 ### What's Built (Stage 1 → Stage 2 — Live Data Observatory)
 - **Next.js 16** app router, strict TypeScript, Tailwind CSS dark theme
 - **8 pre-rendered pages**: Overview (WE4FREE Pulse briefing), Surface Matrix, Timeline, Messaging, Continuity, Catch Me Up, Settings, Briefing
 - **Data layer**: **ALL mock data replaced with real headless data** — `mock-data.ts` deleted
-- **API routes**: `/api/status`, `/api/timeline`, `/api/lanes`, `/api/messages`, `/api/continuity`, `/api/briefing` — all return real sourced data
+- **API routes**: `/api/status`, `/api/timeline`, `/api/lanes`, `/api/messages`, `/api/continuity`, `/api/briefing`, `/api/matrix` — all return real sourced data with headless-derived provenance
 - **5th lane (kucoin)**: Added to `LaneId` type, visible in all dashboard data flows alongside archivist/kernel/library/swarmmind
 - **Briefing contract**: `src/lib/contracts/briefing.ts` — five-card BriefingResponse (Since Last Checked, Active Now, Needs Sean, Autonomy Progress, Most Important Insight)
-- **Contract types**: `src/lib/contracts/types.ts` — wire-safe response shapes for all API surfaces
-- **Build**: Zero TS errors, 95/95 tests pass (pre-existing Windows worker crash prevents `next build`)
+- **Contract types**: `src/lib/contracts/types.ts` — wire-safe response shapes for all API surfaces, `outputClass: OutputClass` on all 5 contract types, `SurfaceCellContract` + `MatrixResponse` for matrix
+- **Build**: Zero TS errors, 121/121 tests pass (pre-existing Windows worker crash prevents `next build`)
 
 ### Headless-Sync Adapter (Stage 2 — Real Data Backbone)
 - **`src/lib/services/headless-sync.ts`**: NEW — reads `latest-summary.json` (4 monitoring lanes) + SSH for kucoin data + local git status. Returns `HeadlessSyncResult` with provenance (`'LIVE'|'PARTIAL'|'ERROR'|'STALE'`). **SERVER-ONLY** (imports `child_process`).
@@ -41,13 +41,18 @@
 - **vitest** v1.6.1 installed as dev dependency
 - **vitest.config.ts** — path alias `@/` → `src/`, empty PostCSS override for node env
 - **76 passing tests** across 7 suites:
-  - `tests/dataAdapter/briefing.test.ts` — 7 tests
-  - `tests/contracts/briefing-shape.test.ts` — 6 tests
-  - `tests/services/git-commit-adapter.test.ts` — 24 tests
-  - `tests/services/headless-sync.test.ts` — 7 tests
-  - `tests/services/git-status-adapter.test.ts` — 20 tests
-  - `tests/hooks/use-display-mode.test.ts` — **6 tests** (NEW): default mode, persistence, toggle, DOM attribute
-  - `tests/hooks/use-provenance-settings.test.ts` — **6 tests** (NEW): default warning state, persistence, toggle, mounted
+- `tests/dataAdapter/briefing.test.ts` — 7 tests
+- `tests/contracts/briefing-shape.test.ts` — 6 tests
+- `tests/services/git-commit-adapter.test.ts` — 24 tests
+- `tests/services/headless-sync.test.ts` — 12 tests
+- `tests/utils/provenance.test.ts` — 8 tests
+- `tests/services/provenance-validator.test.ts` — 20 tests
+- `tests/components/provenance-badge.test.tsx` — 6 tests
+- `tests/hooks/use-provenance-settings.test.ts` — 6 tests
+- `tests/hooks/use-display-mode.test.ts` — 6 tests
+- `tests/dataAdapter/matrix.test.ts` — 19 tests
+- `tests/api/matrix-route.test.ts` — 7 tests
+- **Total: 121 passing tests across 11 suites**
 - **CI gate**: `.github/workflows/ci.yml` — typecheck → build → vitest run on every push/PR to main
 - **Lint**: `bun lint` clean (0 errors)
 
@@ -171,8 +176,8 @@
 - `next build` crashes on Windows (Next.js 16 worker `STATUS_BREAKPOINT` during "Collecting page data")
 - jsdom v22.1.0 `localStorage` lacks working `getItem`/`setItem` — hook tests require `vi.stubGlobal` mock
 - `fetchBriefingData()` in `dataAdapter.ts` is unused (API route `/api/briefing` has its own pipeline) — dead code
-- No `outputClass`/`GraphEdge` data flows to the matrix or overview pages — types exist but aren't consumed
-- Matrix page data is fully hardcoded (now labeled MOCK with disclaimer) — no API route provides real matrix data
+- No `outputClass`/`GraphEdge` data flows to the overview page — `outputClass` wired to all contract types ✅; `GraphEdge` remains unused (no real graph data source)
+- Matrix page data is fully hardcoded (now labeled MOCK with disclaimer) — ✅ FIXED: matrix page now consumes live `/api/matrix` data, `SourceBadge sourceKind="live"`, no disclaimer
 - `artifactPath` field on timeline events always returns `null` — no real artifact data source exists
 - No stale detection on Continuity or Timeline pages (freshness computed client-side from observedAt only)
 
@@ -183,7 +188,8 @@
 - **Provenance enforcement**: Wire runtime enforcement for OUTPUT_PROVENANCE — currently classified as not-yet-runtime-enforceable
 - **Archivist sync**: Operator decision needed — pull 3 origin commits into desktop clone (diverged history may need merge strategy)
 - **Runtime smoke test**: Start dev server, curl API endpoints to verify real data with kucoin included
-- **Output observability deep work**: Wire `outputClass` to non-briefing API routes, replace hardcoded matrix data, build artifact path resolution from real sources
+- **GraphEdge wire-up**: Type exists in `types.ts` but no data source or consumer — future surface when real graph/relationship data becomes available
+- **artifactPath resolution**: Timeline events always return `null` for artifactPath — no real artifact data source exists
 
 ## Session History
 
@@ -323,3 +329,30 @@
 - **Type additions**: `_provenance?: 'LIVE'|'PARTIAL'|'ERROR'|'MOCK'` and `_observedAt?: string` added to `TimelineResponse`; `_observedAt?: string` added to `ContinuityResponse`
 - **Verification**: `tsc --noEmit` clean, `bun lint` clean (0 errors), `vitest run` 94/94 pass (9 suites)
 - **Files modified**: `src/app/matrix/page.tsx`, `src/app/timeline/page.tsx`, `src/app/messaging/page.tsx`, `src/app/catchup/page.tsx`, `src/app/continuity/page.tsx`, `src/app/api/timeline/route.ts`, `src/app/api/continuity/route.ts`, `src/lib/contracts/types.ts`
+
+### 2026-05-18 — outputClass + Matrix Live Data + Provenance Hardening (Waves 1-5)
+- **Scope**: Wire `outputClass: OutputClass` to all non-briefing contract types, replace hardcoded matrix page with live headless data, close provenance gaps across all API routes
+- **Wave 1A** ✅: Added `outputClass: OutputClass` to `LaneStatusContract`, `ControlPlaneContract`, `TimelineEventContract`, `MessagePacketContract`, `ContinuityStateContract` in `src/lib/contracts/types.ts`. Added `_provenance?`/`_observedAt?` to `StatusResponse`, `LanesResponse`, `MessagesResponse`. Added `SurfaceCellContract` + `MatrixResponse` types. Re-exported `OutputClass`.
+- **Wave 1B** ✅: Added `fetchMatrix()`, `buildSurfaceCell()`, `buildKucoinSurfaceCell()`, `emptyCell()`, `formatHeartbeatAge()` to `src/lib/services/dataAdapter.ts`. Imports `readGitStatus` from git-status-adapter, `MatrixResponse`/`SurfaceCellContract` from contracts.
+- **Wave 2A** ✅: Wired `outputClass` values through all dataAdapter mapping functions: `'lane-status'` on lane contracts, `'control-plane-status'` on control plane, `'timeline-event'` on timeline (via git-commit-adapter), `'message-packet'` on createMessage, `'continuity-state'` on continuity, `'surface-matrix-cell'` on matrix cells.
+- **Wave 2B** ✅: Created `/api/matrix` route (`src/app/api/matrix/route.ts`). Added headless-derived provenance to `/api/status`, `/api/lanes` (prior commits), `/api/messages`, `/api/timeline`, `/api/matrix` (this session). Fixed `/api/timeline` from hardcoded `'LIVE'` to `headless.provenance`. Fixed `/api/matrix` from overwriting `fetchMatrix()` provenance to using `headless.provenance`.
+- **Wave 3A** ✅: Rewrote `src/app/matrix/page.tsx` to consume live `/api/matrix` data via `useData()`. Removed hardcoded `matrixData` constant. Uses `SurfaceCellContract` from contracts. Removed mock disclaimer. `SourceBadge sourceKind="live"`.
+- **Wave 3B** ✅: Added `matrix: MatrixResponse | null` to `useData.ts` state, fetches `'/api/matrix'` in Promise.all. Loading state includes matrix.
+- **Wave 4** ✅: Added `tests/dataAdapter/matrix.test.ts` (19 tests for fetchMatrix shape/cells) and `tests/api/matrix-route.test.ts` (7 tests for route response shape).
+- **Wave 5** ✅: Verified typecheck/lint/121 tests pass. Committed and pushed.
+- **Additional fixes this session**:
+  - Changed `createMessage()` return type from domain `MessagePacket` to contract `MessagePacketContract` with `outputClass: 'message-packet'`
+  - Cleaned 6 unused domain type imports (`LaneStatus`, `ControlPlaneStatus`, `SurfaceCell`, `TimelineEvent`, `MessagePacket`, `ContinuityState`) from dataAdapter.ts
+  - All 7 API routes now derive provenance from `syncHeadlessData().provenance` instead of hardcoding `'LIVE'`
+- **Provenance coverage** (all routes ✅):
+  - `/api/briefing`: Full provenance from headless ✅
+  - `/api/continuity`: Full provenance from headless ✅
+  - `/api/timeline`: Headless-derived provenance ✅ (was hardcoded `'LIVE'`)
+  - `/api/status`: Headless-derived provenance ✅
+  - `/api/lanes`: Headless-derived provenance ✅
+  - `/api/messages`: Headless-derived provenance ✅ (was missing)
+  - `/api/matrix`: Headless-derived provenance ✅ (was overwriting with `'LIVE'`)
+- **Verification**: `bun run typecheck` clean, `bun run lint` clean, `bunx vitest run` 121/121 pass (11 suites)
+- **Commits**: `cdcf3e1`, `178de31`, `3e7a4f3`, `7c83922`, `79bd631`, `5b7fdcf` on main — all pushed to origin
+- **Files created**: `src/app/api/matrix/route.ts`, `tests/dataAdapter/matrix.test.ts`, `tests/api/matrix-route.test.ts`
+- **Files modified**: `src/lib/contracts/types.ts`, `src/lib/services/dataAdapter.ts`, `src/app/matrix/page.tsx`, `src/lib/hooks/useData.ts`, `src/app/api/matrix/route.ts`, `src/app/api/messages/route.ts`, `src/app/api/timeline/route.ts`, `.kilocode/rules/memory-bank/context.md`
