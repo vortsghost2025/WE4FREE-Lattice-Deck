@@ -98,6 +98,7 @@ export function transformCommitToTimelineEvent(
     gitRef: commit.shortHash,
     attribution: commit.author,
     classification,
+    outputClass: 'timeline-event',
   };
 }
 

@@ -25,9 +25,12 @@ import type {
   TimelineEventContract,
   MessagePacketContract,
   ContinuityStateContract,
+  MatrixResponse,
+  SurfaceCellContract,
 } from '@/lib/contracts/types';
 
 import { syncHeadlessData, getLaneRepoPaths, type HeadlessLaneData, type KucoinData } from './headless-sync';
+import { readGitStatus } from './git-status-adapter';
 import { getGitTimelineEvents } from './git-commit-adapter';
 import { buildBriefingFromStatus } from '@/lib/contracts/briefing';
 import crypto from 'crypto';
@@ -71,6 +74,7 @@ function mapHeadlessLaneToContract(lane: HeadlessLaneData): LaneStatusContract {
     contextPercent: lane.chains_active > 10 ? 94 : lane.chains_active > 0 ? 87 : 50,
     compactCount: 0,
     lastHandoffPacket: null,
+    outputClass: 'lane-status',
   };
 }
 
@@ -122,6 +126,7 @@ function mapKucoinToContract(kucoin: KucoinData): LaneStatusContract {
     contextPercent: 50,
     compactCount: 0,
     lastHandoffPacket: null,
+    outputClass: 'lane-status',
   };
 }
 
@@ -148,6 +153,7 @@ function buildControlPlane(
       ahead: 0,
       behind: 0,
     },
+    outputClass: 'control-plane-status',
   };
 }
 
@@ -173,6 +179,7 @@ function mapHeadlessLaneToContinuity(lane: HeadlessLaneData): ContinuityStateCon
     status,
     lastUpdated: new Date().toISOString(),
     details: `${lane.chains_active} active chains, ${lane.commits_today} commits today. Identity: ${lane.identity_status}.`,
+    outputClass: 'continuity-state',
   };
 }
 
@@ -202,6 +209,7 @@ function mapKucoinToContinuity(kucoin: KucoinData): ContinuityStateContract {
       : kucoin.heartbeat
       ? `Heartbeat: ${kucoin.heartbeat.status}, Cycles: ${kucoin.heartbeat.cycle_count}`
       : 'No kucoin data available',
+    outputClass: 'continuity-state',
   };
 }
 
@@ -322,6 +330,155 @@ export function createMessage(request: SendMessageRequest): MessagePacket {
     actionStarted: false,
     resultArtifact: null,
     recipients: request.recipients,
+  };
+}
+
+function emptyCell(
+  laneId: EntityId,
+  surfaceId: SurfaceId,
+): SurfaceCellContract {
+  return {
+    laneId,
+    surfaceId,
+    state: 'none',
+    label: '—',
+    repo: '—',
+    branch: '—',
+    lastChange: null,
+    agent: null,
+    logs: [],
+    details: '',
+    outputClass: 'surface-matrix-cell',
+  };
+}
+
+function formatHeartbeatAge(seconds: number): string {
+  if (seconds === 0) return 'just now';
+  const mins = Math.floor(seconds / 60);
+  if (mins === 0) return `${seconds}s ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs === 0) return `${mins}m ago`;
+  return `${hrs}h ${mins % 60}m ago`;
+}
+
+function buildKucoinSurfaceCell(
+  kucoin: KucoinData,
+  surfaceId: SurfaceId,
+): SurfaceCellContract {
+  const isRunning = kucoin.sessionState?.runtime_status === 'running';
+  const hasError = kucoin.sessionState?.error !== null && kucoin.sessionState?.error !== undefined;
+  const isColdStart = kucoin.heartbeat?.status === 'COLD_START';
+
+  let state: SurfaceCellContract['state'] = 'none';
+
+  if (isRunning) {
+    state = 'executing';
+  } else if (hasError) {
+    state = 'wip';
+  } else if (isColdStart) {
+    state = 'coordinating';
+  }
+
+  const repo = kucoin.gitStatus?.branch ? `kucoin (${kucoin.gitStatus.branch})` : 'kucoin';
+
+  return {
+    laneId: 'kucoin' as EntityId,
+    surfaceId,
+    state,
+    label: kucoin.sessionState?.phase || kucoin.heartbeat?.status || 'idle',
+    repo,
+    branch: kucoin.gitStatus?.branch || 'unknown',
+    lastChange: kucoin.sessionState?.timestamp || null,
+    agent: kucoin.sessionState?.executor_class || null,
+    logs: [],
+    details: kucoin.sessionState
+      ? `Phase: ${kucoin.sessionState.phase}, Mode: ${kucoin.sessionState.mode}, Cycle: ${kucoin.sessionState.cycle}`
+      : kucoin.heartbeat
+        ? `Heartbeat: ${kucoin.heartbeat.status}, Cycles: ${kucoin.heartbeat.cycle_count}`
+        : 'No kucoin data available',
+    outputClass: 'surface-matrix-cell',
+  };
+}
+
+function buildSurfaceCell(
+  lane: HeadlessLaneData,
+  surfaceId: SurfaceId,
+): SurfaceCellContract {
+  const isHealthy = lane.status === 'healthy';
+  const hasIdentityIssue = lane.identity_status === 'missing_identity_keys';
+  const hasAlerts = (lane.alerts?.critical ?? 0) > 0;
+
+  let state: SurfaceCellContract['state'] = 'none';
+
+  if (isHealthy && lane.chains_active > 0) {
+    state = 'active';
+  } else if (hasIdentityIssue) {
+    state = 'wip';
+  } else if (hasAlerts) {
+    state = 'coordinating';
+  } else if (isHealthy) {
+    state = 'supervising';
+  }
+
+  const repoPaths = getLaneRepoPaths();
+  const repoPath = repoPaths[lane.lane];
+
+  let branch = 'main';
+  let lastChange: string | null = null;
+
+  if (repoPath) {
+    try {
+      const gitStatus = readGitStatus({ repoPath, fallbackOnError: true });
+      branch = gitStatus.branch;
+      lastChange = lane.last_heartbeat_age === 0
+        ? new Date().toISOString()
+        : new Date(Date.now() - lane.last_heartbeat_age * 1000).toISOString();
+    } catch {
+      // fall through with defaults
+    }
+  }
+
+  return {
+    laneId: lane.lane as EntityId,
+    surfaceId,
+    state,
+    label: isHealthy && lane.chains_active > 0
+      ? `${lane.chains_active} chains`
+      : hasIdentityIssue
+        ? 'identity issue'
+        : 'idle',
+    repo: repoPath || '—',
+    branch,
+    lastChange,
+    agent: lane.agent_mode || null,
+    logs: [],
+    details: `${lane.chains_active} active chains, ${lane.commits_today} commits today. Heartbeat: ${formatHeartbeatAge(lane.last_heartbeat_age)}`,
+    outputClass: 'surface-matrix-cell',
+  };
+}
+
+export function fetchMatrix(): MatrixResponse {
+  const ENTITIES: EntityId[] = ['archivist', 'library', 'swarmmind', 'kernel', 'kucoin'];
+  const SURFACES: SurfaceId[] = ['desktop', 'headless', 'gastown', 'vps'];
+
+  const { lanes, kucoin } = syncHeadlessData();
+
+  const cells: SurfaceCellContract[] = [];
+
+  for (const surfaceId of SURFACES) {
+    for (const lane of lanes) {
+      if (lane.lane === 'kucoin') continue;
+      cells.push(buildSurfaceCell(lane, surfaceId));
+    }
+    cells.push(buildKucoinSurfaceCell(kucoin, surfaceId));
+  }
+
+  return {
+    cells,
+    entities: ENTITIES,
+    surfaces: SURFACES,
+    _provenance: 'LIVE',
+    _observedAt: new Date().toISOString(),
   };
 }
 

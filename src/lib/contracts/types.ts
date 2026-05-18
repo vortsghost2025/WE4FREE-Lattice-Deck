@@ -2,7 +2,7 @@
 // These define the exact shape each endpoint returns over the wire.
 // When wiring to a live Control Plane, only the service adapter changes — not these types.
 
-import type { LaneId, EntityId, SurfaceId, Status, EventType, Priority, MessageType } from '../types';
+import type { LaneId, EntityId, SurfaceId, Status, EventType, Priority, MessageType, OutputClass } from '../types';
 
 // ─────────────────────────────────────────────
 // Shared primitives (wire-safe)
@@ -26,6 +26,7 @@ export interface GitState {
 
 export interface LaneStatusContract {
   id: LaneId;
+  outputClass: OutputClass;
   name: string;
   status: Status;
   currentTask: string | null;
@@ -47,6 +48,7 @@ export interface LaneStatusContract {
 
 export interface ControlPlaneContract {
   id: EntityId;
+  outputClass: OutputClass;
   name: string;
   status: Status;
   currentTask: string | null;
@@ -61,6 +63,8 @@ export interface ControlPlaneContract {
 export interface StatusResponse {
   lanes: LaneStatusContract[];
   controlPlane: ControlPlaneContract;
+  _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
+  _observedAt?: string;
 }
 
 // ─────────────────────────────────────────────
@@ -69,6 +73,7 @@ export interface StatusResponse {
 
 export interface TimelineEventContract {
   id: string;
+  outputClass: OutputClass;
   timestamp: string;              // ISO 8601
   laneId: EntityId;
   surfaceId: SurfaceId | null;
@@ -101,6 +106,8 @@ export interface LanesResponse {
   lanes: LaneStatusContract[];
   controlPlane: ControlPlaneContract;
   entities: (LaneStatusContract | ControlPlaneContract)[];
+  _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
+  _observedAt?: string;
 }
 
 // ─────────────────────────────────────────────
@@ -114,6 +121,7 @@ export interface MessageRecipient {
 
 export interface MessagePacketContract {
   id: string;
+  outputClass: OutputClass;
   to: string;
   priority: Priority;
   type: MessageType;
@@ -131,6 +139,8 @@ export interface MessagePacketContract {
 
 export interface MessagesResponse {
   messages: MessagePacketContract[];
+  _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
+  _observedAt?: string;
 }
 
 export interface SendMessageRequest {
@@ -150,6 +160,7 @@ export type GateStep = 'STOP' | 'QUARANTINE' | 'COMPACT_RESTORE' | 'COMPARE_1' |
 
 export interface ContinuityStateContract {
   laneId: EntityId;
+  outputClass: OutputClass;
   currentStep: GateStep;
   passRate: number | null;
   status: 'green' | 'yellow' | 'red';
@@ -158,11 +169,37 @@ export interface ContinuityStateContract {
 }
 
 export interface ContinuityResponse {
-   continuity: ContinuityStateContract[];
-   threshold: number;             // e.g. 93
-   _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
-   _observedAt?: string;
- }
+  continuity: ContinuityStateContract[];
+  threshold: number; // e.g. 93
+  _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
+  _observedAt?: string;
+}
+
+// ─────────────────────────────────────────────
+// /api/matrix contract
+// ─────────────────────────────────────────────
+
+export interface SurfaceCellContract {
+  laneId: EntityId;
+  surfaceId: SurfaceId;
+  state: 'active' | 'executing' | 'supervising' | 'wip' | 'coordinating' | 'none';
+  label: string;
+  repo: string;
+  branch: string;
+  lastChange: string | null;
+  agent: string | null;
+  logs: string[];
+  details: string;
+  outputClass: OutputClass;
+}
+
+export interface MatrixResponse {
+  cells: SurfaceCellContract[];
+  entities: EntityId[];
+  surfaces: SurfaceId[];
+  _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
+  _observedAt?: string;
+}
 
 // Re-export the primitive types for convenience
-export type { LaneId, EntityId, SurfaceId, Status, EventType, Priority, MessageType };
+export type { LaneId, EntityId, SurfaceId, Status, EventType, Priority, MessageType, OutputClass };
