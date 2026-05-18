@@ -125,12 +125,14 @@ export default function CatchUpPage() {
           </Card>
 
           {/* Decisions & Blockers Needed — always visible */}
-          <Card
-            title={totalItems > 0 ? `${totalItems} Item${totalItems > 1 ? 's' : ''} Needing Attention` : 'All Systems Normal'}
-            icon={<AlertTriangle size={18} />}
-            className={totalItems > 0 ? 'border-red-500/20' : 'border-green-500/20'}
-            provenance={getProvenance(summary)}
-          >
+        <Card
+          title={totalItems > 0 ? `${totalItems} Item${totalItems > 1 ? 's' : ''} Needing Attention` : 'All Systems Normal'}
+          icon={<AlertTriangle size={18} />}
+          className={totalItems > 0 ? 'border-red-500/20' : 'border-green-500/20'}
+          provenance={getProvenance(summary)}
+          sourceKind={summaryTruth?.sourceKind}
+          observedAt={summaryTruth?.observedAt}
+        >
             {totalItems > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {decisions.map((d: any, i: number) => (
@@ -184,7 +186,7 @@ export default function CatchUpPage() {
           {summary && viewMode === 'human' && (
             <>
               {/* One-liner status */}
-              <Card title="Current Status" icon={<Activity size={16} />} provenance={getProvenance(summary)}>
+              <Card title="Current Status" icon={<Activity size={16} />} provenance={getProvenance(summary)} sourceKind={summaryTruth?.sourceKind} observedAt={summaryTruth?.observedAt}>
               <p className="text-lg font-semibold text-neutral-100 mb-2">
                 {summary.mostImportantInsight?.headline || 'All systems nominal'}
                 </p>
@@ -204,7 +206,7 @@ export default function CatchUpPage() {
               </Card>
 
               {/* Since you last checked */}
-              <Card title="Since You Last Checked" icon={<Clock size={16} />} provenance={getProvenance(summary)}>
+              <Card title="Since You Last Checked" icon={<Clock size={16} />} provenance={getProvenance(summary)} sourceKind={summaryTruth?.sourceKind} observedAt={summaryTruth?.observedAt}>
                 <p className="text-base text-neutral-400 mb-3">
                   {summary.sinceLastChecked?.summary || 'No recent activity'}
                 </p>
@@ -261,7 +263,7 @@ export default function CatchUpPage() {
               </Card>
 
               {/* Lane summary */}
-              <Card title="Lane Summary" icon={<List size={16} />} provenance={getProvenance(summary)}>
+              <Card title="Lane Summary" icon={<List size={16} />} provenance={getProvenance(summary)} sourceKind={summaryTruth?.sourceKind} observedAt={summaryTruth?.observedAt}>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {['archivist', 'kernel', 'library', 'swarmmind', 'kucoin', 'control-plane'].map(l => {
                     const laneData = summary.activeNow?.lanes?.find((x: any) => x.id === l);
@@ -288,7 +290,7 @@ export default function CatchUpPage() {
           )}
 
           {summary && viewMode === 'researcher' && (
-            <Card title="Researcher View" icon={<Activity size={16} />} provenance={getProvenance(summary)}>
+            <Card title="Researcher View" icon={<Activity size={16} />} provenance={getProvenance(summary)} sourceKind={summaryTruth?.sourceKind} observedAt={summaryTruth?.observedAt}>
               <div className="space-y-3">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {summary.sinceLastChecked?.events?.slice(0, 8).map((ev: any, i: number) => (

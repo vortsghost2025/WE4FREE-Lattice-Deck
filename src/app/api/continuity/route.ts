@@ -3,6 +3,8 @@ import { fetchContinuity } from '@/lib/services/dataAdapter';
 import { syncHeadlessData } from '@/lib/services/headless-sync';
 import type { ContinuityResponse } from '@/lib/contracts/types';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const data = fetchContinuity();
   const headless = syncHeadlessData();
