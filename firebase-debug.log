@@ -10,3 +10,49 @@
 [debug] [2026-05-15T17:50:09.772Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
 [debug] [2026-05-15T17:50:09.906Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
 [debug] [2026-05-15T17:50:09.906Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-16T19:26:01.364Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-16T19:26:01.365Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-16T19:26:01.372Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-16T19:26:01.372Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-16T19:26:01.468Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-16T19:26:01.468Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-16T19:26:26.396Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-16T19:26:26.397Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T00:57:47.603Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T00:57:47.605Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T00:57:52.042Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T00:57:52.043Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T00:57:52.146Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T00:57:52.146Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T00:58:17.269Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T00:58:17.269Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:25:18.648Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:25:18.650Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:25:30.700Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:25:30.701Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:25:30.793Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:25:30.793Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:26:16.755Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:26:16.757Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:26:43.910Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:26:43.910Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:26:43.918Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:26:43.918Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:26:44.004Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:26:44.004Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:29:40.001Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:29:40.003Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:30:06.372Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:30:06.372Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:30:06.459Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:30:06.459Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-17T02:30:11.816Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-17T02:30:11.816Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-18T06:16:30.600Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T06:16:30.602Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-18T06:16:30.610Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T06:16:30.610Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-18T06:16:30.721Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T06:16:30.723Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)
+[debug] [2026-05-18T06:17:25.740Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-18T06:17:25.740Z] > authorizing via signed-in user (seandavidramsingh@gmail.com)

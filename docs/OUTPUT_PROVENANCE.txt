@@ -1,0 +1,555 @@
+OUTPUT_PROVENANCE:
+  agent: exterior/operator-issued-task-packet
+  lane: lattice-deck
+  generated_at: 2026-05-16T21:30:00-04:00
+  session_id: lattice-deck-deep-autonomy-packet
+  target: S:\WE4FREE-Lattice-Deck
+  purpose: multi-hour autonomous verification, output-surface reconciliation, graph truth/readability hardening
+
+# LATTICE DECK — DEEP AUTONOMOUS WORK PACKET
+## Mission: prove the deck tells the truth about the lattice
+
+You are working in:
+
+`S:\WE4FREE-Lattice-Deck`
+
+The project currently reports:
+- `tsc --noEmit` clean
+- `next build` clean, 14 routes
+- `bun lint` 0 errors
+- `vitest run` 64/64 passing
+
+That confirms **technical hygiene**, not product truth.
+
+The operator's concern is:
+
+> **“Output is not listed as expected.”**
+
+Treat that as a serious system-level discrepancy, not a cosmetic issue.
+
+Your job is to investigate, verify, repair, and document the full **output observability surface** of Lattice Deck, then continue into adjacent structural improvements that materially strengthen the product.
+
+---
+
+# NON-NEGOTIABLE OPERATING RULES
+
+1. **Do not fabricate success.**
+   - Show actual files changed.
+   - Show actual commands run.
+   - Show pass/fail evidence.
+   - If a claim cannot be proven, classify it as unresolved.
+
+2. **Do not stop after the first fix.**
+   - This is a multi-hour repo-wide pass.
+   - Work through the full priority stack below unless blocked by a genuine architectural uncertainty.
+
+3. **Respect current architecture.**
+   - Read before modifying.
+   - Find existing conventions.
+   - Avoid parallel reinvention.
+
+4. **Output must identify itself.**
+   - Any new generated report/output artifact must include the project’s expected provenance/observability structure if such a contract exists.
+   - If no coherent contract exists, document the gap and propose one.
+
+5. **Update the memory bank / context doc at the end**
+   with:
+   - what changed,
+   - what was proven,
+   - what remains unresolved,
+   - next safe action.
+
+---
+
+# PHASE 0 — RECONSTRUCT THE PRODUCT CONTRACT
+
+Before changing code, establish what Lattice Deck is supposed to do.
+
+## Tasks
+1. Read:
+   - `README.md`
+   - `AGENTS.md`
+   - any docs under `docs/`
+   - memory bank / context docs
+   - route/page files
+   - graph/data adapters
+   - output-related components, hooks, and stores
+
+2. Produce a short internal working summary:
+   - What is the core purpose of Lattice Deck?
+   - What counts as an “output” in this repo?
+   - Where should outputs appear?
+   - What sources feed those outputs?
+   - What did the operator likely mean by “output is not listed as expected”?
+
+3. Search the repo for:
+   - `output`
+   - `provenance`
+   - `observability`
+   - `artifact`
+   - `report`
+   - `result`
+   - `claim`
+   - `edge`
+   - `node`
+   - `graphData`
+   - `displayMode`
+   - `lens`
+   - `deck`
+   - `status`
+
+## Deliverable
+Create or update a doc/report equivalent to:
+
+`docs/LATTICE_DECK_OUTPUT_SURFACE_RECON.md`
+
+Include:
+- current output surface map,
+- expected vs actual,
+- first identified gaps,
+- candidate root causes.
+
+---
+
+# PHASE 1 — INVESTIGATE “OUTPUT NOT LISTED AS EXPECTED”
+
+This is the primary issue.
+
+## Questions to answer with code evidence
+1. What page/component is responsible for listing outputs?
+2. What shape of data does it expect?
+3. Where does that data come from?
+4. Are outputs:
+   - absent from source data,
+   - filtered out,
+   - transformed incorrectly,
+   - collapsed under a wrong mode,
+   - hidden by UI state,
+   - rejected due to schema mismatch,
+   - present but unlabeled?
+
+5. Are there outputs that exist in source JSON/API payloads but never render?
+6. Are there outputs rendered in one view but missing in another?
+7. Are “outputs” conflated with:
+   - claims,
+   - nodes,
+   - edges,
+   - verification artifacts,
+   - contradiction artifacts,
+   - generated reports?
+
+## Required verification work
+- Trace one known output end-to-end:
+  `source → parser/transform → store/hook → UI component → rendered list`
+- Trace one missing/unlisted output end-to-end.
+- Compare their data shapes.
+
+## Fix expectation
+If a bug exists, fix it.
+Potential classes of fix may include:
+- incorrect filter predicate,
+- bad type guard,
+- missing enum case,
+- view-mode omission,
+- stale derived-state logic,
+- sorting/grouping bug,
+- mismatch between API field and UI field,
+- display mode not honoring output class.
+
+## Tests
+Add or update tests that would fail before the fix and pass after:
+- unit test for transform/filter logic,
+- component test if applicable,
+- integration-ish test if a hook/store is involved.
+
+## Deliverable
+Create:
+
+`docs/OUTPUT_LISTING_ROOT_CAUSE_AND_FIX.md`
+
+Include:
+- exact root cause,
+- file:line references,
+- before/after behavior,
+- tests added,
+- remaining caveats.
+
+---
+
+# PHASE 2 — OUTPUT TAXONOMY AND DISPLAY CONTRACT
+
+The product should not merely “show some stuff.”
+It should have a coherent taxonomy.
+
+## Determine whether Lattice Deck explicitly defines output classes.
+If not, define and implement a minimal contract.
+
+Recommended candidate taxonomy to investigate/adapt:
+- `claim-output`
+- `verification-output`
+- `contradiction-output`
+- `quarantine-output`
+- `artifact-output`
+- `paper-link-output`
+- `repo-link-output`
+- `runtime-proof-output`
+- `governance-output`
+
+Do not force these names if the repo already has better native concepts. Align with existing code/docs.
+
+## Tasks
+1. Identify every output-like entity currently rendered or intended to render.
+2. Classify them.
+3. Determine where classification currently lives:
+   - raw data,
+   - transformation layer,
+   - UI-only inference,
+   - nowhere.
+4. Move classification to the most appropriate layer if needed.
+5. Ensure the UI can consistently label/render outputs by class.
+
+## UI expectations
+Where an output is listed, it should be visually and semantically clear:
+- type,
+- status,
+- source/lane/origin where available,
+- why it matters,
+- whether it is verified/conflicted/quarantined/etc.
+
+## Deliverable
+Create:
+
+`docs/LATTICE_OUTPUT_TAXONOMY.md`
+
+and implement any necessary code/schema/test updates to make the taxonomy real rather than purely descriptive.
+
+---
+
+# PHASE 3 — PROVENANCE / OBSERVABILITY SURFACE AUDIT
+
+The system is called **Lattice Deck**. It should not be identity-blind.
+
+## Audit where provenance should appear
+Inspect:
+- output list views,
+- output detail panels,
+- graph nodes,
+- node inspector,
+- edge inspector,
+- status badges,
+- drill-down panels,
+- generated summaries,
+- API payloads if relevant.
+
+## Required questions
+1. Can a user answer:
+   - Who produced this?
+   - From what lane/source?
+   - When?
+   - Under what status?
+   - With what verification state?
+2. Are those fields present in data but not displayed?
+3. Are they displayed inconsistently?
+4. Are some output views governance-rich and others governance-blind?
+
+## Implement improvements
+Where data exists:
+- surface it clearly.
+Where data does not exist:
+- document the missing contract and avoid false inference.
+
+## Candidate UI additions
+Use judgment; do not overclutter:
+- compact provenance chip,
+- status row,
+- “origin lane” label,
+- verification state badge,
+- generated-at timestamp,
+- source relation count,
+- contradiction/quarantine markers.
+
+## Tests
+Add test coverage for any new formatter/display helpers.
+
+## Deliverable
+Create:
+
+`docs/LATTICE_PROVENANCE_SURFACE_AUDIT.md`
+
+with:
+- observed gaps,
+- files changed,
+- screenshots/route references if applicable,
+- unresolved upstream data limitations.
+
+---
+
+# PHASE 4 — GRAPH TRUTH: REPO ↔ PAPER ↔ GOVERNANCE ↔ OUTPUT CONNECTIONS
+
+The operator has repeatedly emphasized that the graph must map:
+- project docs,
+- repos,
+- papers,
+- authority connections,
+- governance structure,
+- truth-routing relationships.
+
+Investigate whether Lattice Deck currently supports and displays this coherently.
+
+## Tasks
+1. Identify graph data source files and route payloads.
+2. Map what node classes exist.
+3. Map what edge classes exist.
+4. Determine whether:
+   - papers are represented,
+   - repos are represented,
+   - governance docs are represented,
+   - outputs/artifacts are represented,
+   - authority links are represented,
+   - contradiction/quarantine links are represented.
+
+5. Check whether some classes exist in data but are omitted from UI or filters.
+6. Check whether filters/lenses accidentally erase the very relationships the product is meant to show.
+
+## Repair target
+Lattice Deck should make it easier, not harder, to see:
+- **what this output is,**
+- **what claim it supports/challenges,**
+- **which repo/paper/governance object it connects to,**
+- **whether the relation is verified, conflicted, or quarantined.**
+
+## Deliverable
+Create:
+
+`docs/LATTICE_GRAPH_TRUTH_GAP_ANALYSIS.md`
+
+Then implement at least the highest-confidence improvements found during the audit.
+
+---
+
+# PHASE 5 — DISPLAY MODE / LENS SEMANTICS REVIEW
+
+Recent session fixed:
+- `use-display-mode.ts`
+- `use-provenance-settings.ts`
+
+Now verify those surfaces are behaviorally sound, not merely lint-clean.
+
+## Tasks
+1. Read both hooks deeply.
+2. Identify every consumer.
+3. Verify no SSR/client hydration weirdness remains.
+4. Verify defaults behave correctly.
+5. Verify toggles persist as expected.
+6. Verify display mode changes do not silently hide important outputs.
+7. Verify provenance settings do not disable identity-bearing context in a misleading way.
+
+## Tests
+Add or strengthen tests around:
+- initial state,
+- browser persistence / local storage behavior if used,
+- toggling modes,
+- interaction with output/provenance rendering.
+
+## Deliverable
+Document findings inside:
+`docs/DISPLAY_MODE_AND_PROVENANCE_SETTINGS_VERIFICATION.md`
+
+---
+
+# PHASE 6 — ROUTE-BY-ROUTE OUTPUT AUDIT
+
+Run a structured pass over all 14 build routes.
+
+For each route, determine:
+- What is the route’s purpose?
+- Does it display outputs?
+- Does it depend on graph data?
+- Does it display provenance?
+- Is it empty, overloaded, or redundant?
+- Does it surface status meaningfully?
+- Are labels/accessibility sane?
+
+## Deliverable
+Create:
+
+`docs/ROUTE_SURFACE_AUDIT.md`
+
+Use a table like:
+
+| Route | Purpose | Output surface | Provenance visible? | Concern | Action |
+|---|---|---:|---:|---|---|
+
+Then implement **at least 3 high-confidence route-level polish/fix items** discovered during the audit.
+
+---
+
+# PHASE 7 — GRAPH READABILITY AND COGNITIVE LOAD
+
+This project’s UI has a known failure mode:
+> it can devolve from a meaningful truth map into visual mush.
+
+Perform a focused readability audit.
+
+## Inspect
+- default zoom,
+- node size scaling,
+- label thresholds,
+- legend clarity,
+- semantic color use,
+- filter discoverability,
+- selected-node focus,
+- edge visibility,
+- high-density graph readability,
+- contradiction/quarantine emphasis,
+- paper/repo/governance/output distinction.
+
+## Improve at least one of:
+- progressive label reveal,
+- legend semantic grouping,
+- lens presets,
+- default filter set,
+- selected-node neighborhood emphasis,
+- reduced initial clutter,
+- better “why am I seeing this?” affordance.
+
+## Deliverable
+Create:
+
+`docs/LATTICE_GRAPH_READABILITY_PASS.md`
+
+with before/after reasoning.
+
+---
+
+# PHASE 8 — ACCESSIBILITY PASS
+
+The operator is low vision. Treat that as product architecture, not polish.
+
+## Audit
+- text size,
+- contrast,
+- keyboard navigation,
+- focus visibility,
+- inspector usability,
+- graph controls discoverability,
+- tooltip reliance,
+- hover-only states,
+- small badge readability,
+- long labels,
+- screen-reader useful descriptions where practical.
+
+## Improve at least 3 concrete issues.
+Do not make random style churn; target high-value fixes.
+
+## Deliverable
+Create:
+
+`docs/LATTICE_ACCESSIBILITY_PASS.md`
+
+and include:
+- exact changes,
+- rationale,
+- remaining known limitations.
+
+---
+
+# PHASE 9 — TEST AND CONTRACT HARDENING
+
+After all code modifications:
+
+## Required full verification
+Run:
+- `bun lint`
+- `bun test` or `vitest run`
+- `tsc --noEmit`
+- `bun run build` / `next build`
+
+If package scripts differ, use the repo-native equivalents.
+
+## Expand tests where justified
+Target:
+- output listing transform logic,
+- provenance formatting,
+- display mode/provenance settings,
+- route/component rendering,
+- graph data classification helpers.
+
+## No greenwashing
+If the suite passes but an important behavior is untested, say so.
+
+---
+
+# PHASE 10 — DOCUMENTATION & MEMORY BANK
+
+At completion, update the project memory/context document with:
+- task packet accepted,
+- what was investigated,
+- root cause of output listing issue,
+- implementation summary,
+- tests/build/lint status,
+- unresolved architectural questions,
+- next safe actions.
+
+## Final report must include
+1. Executive summary
+2. Exact fixes made
+3. Files changed
+4. Root cause of “output not listed as expected”
+5. Evidence commands and pass counts
+6. What remains incomplete
+7. Whether the lattice surface is now materially more truthful/readable
+8. Clear next recommendation
+
+---
+
+# OPTIONAL DEEP WORK IF PRIMARY OBJECTIVES COMPLETE
+
+If all above phases are completed cleanly and time remains, continue with these:
+
+## A. Output Inspector Concept
+Prototype or document a unified output inspector panel:
+- one output,
+- one truth status,
+- one provenance block,
+- one relationship map,
+- linked repo/paper/governance references.
+
+## B. Graph Lens Presets
+Add/document presets such as:
+- Governance Core
+- Paper ↔ Code Map
+- Contradictions Only
+- Quarantine Review
+- Runtime Proof Outputs
+- Output Provenance View
+
+## C. Data Contract Validation
+If graph/output JSON is consumed from static or API data:
+- add runtime schema validation or narrow type guards,
+- fail loudly in dev when unexpected shape appears.
+
+## D. “Why This Matters” UX
+Surface better explanatory text for fresh viewers:
+- what the graph is,
+- why outputs matter,
+- what status colors mean,
+- how to read the lattice.
+
+---
+
+# COMPLETION STANDARD
+
+Do not call this done merely because:
+- build passes,
+- lint passes,
+- tests pass.
+
+It is done when:
+1. the output-listing concern has been traced and addressed or clearly disproven,
+2. the output/provenance surface is materially clearer,
+3. the graph truth map is more faithful to the project’s purpose,
+4. the repo remains build/lint/test clean,
+5. docs and memory are updated with proof.
+
+Begin now.

@@ -3,11 +3,23 @@
 import { useEffect, useState } from 'react';
 
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { StatusDot } from '@/components/ui/status-dot';
 import { Button } from '@/components/ui/button';
 import { LayoutShell } from '@/components/layout/shell';
 import { PageContent } from '@/components/layout/page-content';
+import { getProvenance } from '@/lib/utils/provenance';
+import { computeDataTruth } from '@/lib/contracts/data-truth';
+import type { SourceKind } from '@/lib/contracts/data-truth';
+
+interface BriefingCard {
+  sourceKind: SourceKind;
+  observedAt: string | null;
+}
+
+function cardTruth(provenance: string | undefined, observedAt: string | null): BriefingCard {
+  const truth = computeDataTruth(provenance, observedAt);
+  return { sourceKind: truth.sourceKind, observedAt: truth.observedAt };
+}
 
 export default function BriefingPage() {
   const [briefing, setBriefing] = useState<any>(null);
@@ -76,13 +88,55 @@ export default function BriefingPage() {
     );
   }
 
+  const provenanceLabel = getProvenance(briefing);
+  const observedAt = briefing._observedAt || null;
+  const meta = briefing._meta || {};
+  const health = briefing.systemHealth || 'unknown';
+
   return (
     <LayoutShell title="WE4FREE Pulse">
       <PageContent>
-        <h1 className="sr-only">WE4FREE Pulse Overview</h1>
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-neutral-100">WE4FREE Pulse</h1>
+          <p className="text-sm text-neutral-400 mt-1">Status summary across all lanes — recent activity, active systems, pending decisions, and autonomy health</p>
+        </div>
+
+        {/* System Health Bar */}
+        <div className="mb-6 flex flex-wrap items-center gap-3 text-xs text-neutral-400" role="status" aria-label="System status">
+          <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border ${
+            health === 'healthy' ? 'border-green-500/30 bg-green-500/5 text-green-400'
+            : health === 'critical' ? 'border-red-500/30 bg-red-500/5 text-red-400'
+            : 'border-yellow-500/30 bg-yellow-500/5 text-yellow-400'
+          }`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${
+              health === 'healthy' ? 'bg-green-400'
+              : health === 'critical' ? 'bg-red-400'
+              : 'bg-yellow-400'
+            }`} aria-hidden="true" />
+            {health === 'healthy' ? 'All Systems Healthy'
+              : health === 'critical' ? 'Critical'
+              : 'Degraded'}
+          </span>
+          {meta.host_uptime && <span>Uptime: {meta.host_uptime}</span>}
+          {meta.host_load && <span>Load: {meta.host_load}</span>}
+          {meta.services_down?.length > 0 && (
+            <span className="text-red-400">{meta.services_down.length} service(s) down</span>
+          )}
+          {observedAt && (
+            <span className="ml-auto">
+              Observed: {new Date(observedAt).toLocaleString(undefined, {
+                month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+              })}
+            </span>
+          )}
+          {provenanceLabel !== 'LIVE' && (
+            <span className="text-yellow-400 font-mono">{provenanceLabel}</span>
+          )}
+        </div>
+
         <div className="space-y-6">
           {/* Row 1: Since You Last Checked — full width */}
-          <Card title={"🕒 Since You Last Checked"} className="border-indigo-500/20">
+          <Card title="🕒 Since You Last Checked" className="border-indigo-500/20" provenance={provenanceLabel} {...cardTruth(provenanceLabel, observedAt)}>
             <p className="text-base text-neutral-400 mb-3">
               {briefing.sinceLastChecked?.summary || 'No recent activity'}
             </p>
@@ -147,7 +201,7 @@ export default function BriefingPage() {
 
           {/* Row 2: Active Right Now + Needs Sean — side by side */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card title={"🟢 Active Right Now"} className="border-teal-500/20">
+            <Card title="🟢 Active Right Now" className="border-teal-500/20" provenance={provenanceLabel} {...cardTruth(provenanceLabel, observedAt)}>
               <div className="grid gap-2">
                 {briefing.activeNow?.lanes?.map((lane: any) => {
                   let dotStatus: 'active' | 'idle' | 'blocked' | 'quarantined' | 'needs-operator' | 'syncing' = 'idle';
@@ -176,7 +230,7 @@ export default function BriefingPage() {
               </div>
             </Card>
 
-            <Card title={"🙋‍♂️ Needs Sean"} className="border-red-500/20">
+            <Card title="🙋‍♂️ Needs Sean" className="border-red-500/20" provenance={provenanceLabel} {...cardTruth(provenanceLabel, observedAt)}>
               {briefing.needsSean?.hasUrgent ? (
                 <>
                   {briefing.needsSean?.decisions?.length > 0 && (
@@ -208,7 +262,7 @@ export default function BriefingPage() {
 
           {/* Row 3: Autonomy Progress + Most Important Insight — side by side */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card title={"⚙️ Autonomy Progress"} className="border-yellow-500/20">
+            <Card title="⚙️ Autonomy Progress" className="border-yellow-500/20" provenance={provenanceLabel} {...cardTruth(provenanceLabel, observedAt)}>
               <div className="space-y-2">
                 {briefing.autonomyProgress?.lanes?.map((lane: any) => {
                   let dotStatus: 'active' | 'idle' | 'blocked' | 'quarantined' | 'needs-operator' | 'syncing' = 'idle';
@@ -239,7 +293,7 @@ export default function BriefingPage() {
               </div>
             </Card>
 
-            <Card title={"💡 Most Important Insight"} className="border-purple-500/20">
+            <Card title="💡 Most Important Insight" className="border-purple-500/20" provenance={provenanceLabel} {...cardTruth(provenanceLabel, observedAt)}>
               <p className="text-base font-medium text-neutral-200">
                 {briefing.mostImportantInsight?.headline || 'All systems nominal'}
               </p>

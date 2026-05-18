@@ -1,14 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import {
-  fetchStatus,
-  fetchTimeline,
-  fetchLanes,
-  fetchMessages,
-  fetchContinuity,
-  fetchTimeline as fetchTimelineRaw,
-} from '@/lib/services/dataAdapter';
+import { useState, useEffect, useCallback } from 'react';
 import type {
   StatusResponse,
   TimelineResponse,
@@ -27,6 +19,12 @@ interface UseDataReturn {
   refresh: () => void;
 }
 
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`fetch ${url} failed: ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
 export function useData(
   opts?: {
     timelineHours?: number;
@@ -40,26 +38,40 @@ export function useData(
   const [messages, setMessages] = useState<MessagesResponse | null>(null);
   const [continuity, setContinuity] = useState<ContinuityResponse | null>(null);
   const [tick, setTick] = useState(0);
-  const refresh = () => setTick((t) => t + 1);
+  const refresh = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
-    setStatus(fetchStatus());
-    setLanes(fetchLanes());
-    setMessages(fetchMessages());
-    setContinuity(fetchContinuity());
-    setTimeline(
-      fetchTimelineRaw(
-        opts?.timelineHours ?? 48,
-        opts?.timelineLane as any,
-        opts?.timelineType as any
-      )
-    );
+    let cancelled = false;
+
+    const hours = opts?.timelineHours ?? 48;
+    const params = new URLSearchParams({ hours: String(hours) });
+    if (opts?.timelineLane) params.set('lane', opts.timelineLane);
+    if (opts?.timelineType) params.set('type', opts.timelineType);
+
+    Promise.all([
+      fetchJson<StatusResponse>('/api/status'),
+      fetchJson<LanesResponse>('/api/lanes'),
+      fetchJson<MessagesResponse>('/api/messages'),
+      fetchJson<ContinuityResponse>('/api/continuity'),
+      fetchJson<TimelineResponse>(`/api/timeline?${params.toString()}`),
+    ])
+      .then(([s, l, m, c, t]) => {
+        if (cancelled) return;
+        setStatus(s);
+        setLanes(l);
+        setMessages(m);
+        setContinuity(c);
+        setTimeline(t);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('useData fetch error:', err);
+      });
+
+    return () => { cancelled = true; };
   }, [tick, opts?.timelineHours, opts?.timelineLane, opts?.timelineType]);
 
   const loading = !status || !timeline || !lanes || !messages || !continuity;
 
   return { status, timeline, lanes, messages, continuity, loading, refresh };
 }
-
-// Named re-exports for pages that need specific services directly
-export { fetchStatus, fetchTimeline, fetchLanes, fetchMessages, fetchContinuity } from '@/lib/services/dataAdapter';

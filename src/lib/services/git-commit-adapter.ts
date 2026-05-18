@@ -27,7 +27,7 @@ const DEFAULT_OPTIONS: GitCommitAdapterOptions = {
 export function parseGitLog(output: string): GitCommitRaw[] {
   if (!output || !output.trim()) return [];
   return output
-    .split('---COMMIT---')
+    .split('\n---COMMIT---\n')
     .filter(Boolean)
     .map((block) => {
       const lines = block.trim().split('\n');
@@ -66,16 +66,17 @@ export function inferLaneId(
   if (/\barchivist\b/.test(combined)) return 'archivist';
   if (/\blibrary\b/.test(combined)) return 'library';
   if (/\bswarmmind\b|\bswarm\b/.test(combined)) return 'swarmmind';
+  if (/\bkucoin\b/.test(combined)) return 'kucoin';
   if (/\bkernel\b/.test(combined)) return 'kernel';
-  if (/\bcontrol.?plane\b|\bcoordinator\b|\brig\b/.test(combined)) return 'control-plane';
-  return 'kernel';
+  if (/\bcontrol.?plane\b|\bcoordinator\b/.test(combined)) return 'control-plane';
+  return 'unknown';
 }
 
 export function inferClassification(subject: string): 'autonomous' | 'operator' {
   const lower = subject.toLowerCase();
   if (/\bmanual\b|\boperator\b|\bwip\b/.test(lower)) return 'operator';
   if (/^feat|^fix|^refactor|^test|^ci|^chore|^docs/i.test(lower)) return 'autonomous';
-  return 'operator';
+  return 'autonomous';
 }
 
 export function transformCommitToTimelineEvent(
@@ -104,7 +105,7 @@ export function readGitLog(options?: GitCommitAdapterOptions): GitCommitRaw[] {
   const opts = { ...DEFAULT_OPTIONS, ...options };
 
   try {
-    const format = '%H%n%an%n%aI%n%s%n%b---COMMIT---';
+    const format = '---COMMIT---%n%H%n%an%n%aI%n%s%n%b';
     const cmd = `git -C "${opts.repoPath}" log --max-count=${opts.maxCommits} --format="${format}"`;
     const output = execSync(cmd, {
       encoding: 'utf-8',
@@ -114,6 +115,7 @@ export function readGitLog(options?: GitCommitAdapterOptions): GitCommitRaw[] {
     return parseGitLog(output);
   } catch (err) {
     if (opts.fallbackOnError) {
+      console.error(`[git-commit-adapter] readGitLog failed for repo "${opts.repoPath}":`, (err as Error).message);
       return [];
     }
     throw err;

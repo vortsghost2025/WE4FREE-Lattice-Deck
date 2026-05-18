@@ -12,6 +12,12 @@ export interface GitState {
   branch: string;
   ahead: number;
   behind: number;
+ /**
+  * Indicates whether the working tree is clean (no modified, staged, or
+  * untracked files). This flag is used throughout the UI to display the
+  * appropriate provenance and health indicators.
+  */
+ isClean?: boolean;
 }
 
 // ─────────────────────────────────────────────
@@ -76,14 +82,16 @@ export interface TimelineEventContract {
 }
 
 export interface TimelineResponse {
-  events: TimelineEventContract[];
-  query: {
-    hours: number;
-    lane: EntityId | 'all';
-    type: EventType | 'all';
-  };
-  total: number;
-}
+   events: TimelineEventContract[];
+   query: {
+     hours: number;
+     lane: EntityId | 'all';
+     type: EventType | 'all';
+   };
+   total: number;
+   _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
+   _observedAt?: string;
+ }
 
 // ─────────────────────────────────────────────
 // /api/lanes contract
@@ -150,9 +158,11 @@ export interface ContinuityStateContract {
 }
 
 export interface ContinuityResponse {
-  continuity: ContinuityStateContract[];
-  threshold: number;             // e.g. 93
-}
+   continuity: ContinuityStateContract[];
+   threshold: number;             // e.g. 93
+   _provenance?: 'LIVE' | 'PARTIAL' | 'ERROR' | 'MOCK' | 'STALE';
+   _observedAt?: string;
+ }
 
 // Re-export the primitive types for convenience
 export type { LaneId, EntityId, SurfaceId, Status, EventType, Priority, MessageType };

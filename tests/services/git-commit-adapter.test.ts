@@ -107,14 +107,14 @@ describe('git-commit-adapter', () => {
       expect(inferLaneId('feat(kernel): health signal', '')).toBe('kernel');
     });
 
-    it('detects control-plane/coordinator/rig from subject/body', () => {
+    it('detects control-plane/coordinator from subject/body', () => {
       expect(inferLaneId('feat(control-plane): coordination', '')).toBe('control-plane');
-      expect(inferLaneId('rig update', '')).toBe('control-plane');
+      expect(inferLaneId('coordinator: sync lanes', '')).toBe('control-plane');
     });
 
-    it('defaults to kernel when no lane keyword found', () => {
-      expect(inferLaneId('update README', '')).toBe('kernel');
-    });
+  it('defaults to unknown when no lane keyword found', () => {
+    expect(inferLaneId('update README', '')).toBe('unknown');
+  });
   });
 
   describe('inferClassification', () => {
@@ -130,9 +130,9 @@ describe('git-commit-adapter', () => {
       expect(inferClassification('manual edit')).toBe('operator');
     });
 
-    it('defaults to operator for non-conventional messages', () => {
-      expect(inferClassification('random message')).toBe('operator');
-    });
+  it('defaults to autonomous for non-conventional messages', () => {
+    expect(inferClassification('random message')).toBe('autonomous');
+  });
   });
 
   describe('transformCommitToTimelineEvent', () => {
@@ -153,7 +153,7 @@ describe('git-commit-adapter', () => {
       expect(event.timestamp).toBe('2026-05-14T10:00:00+00:00');
       expect(event.type).toBe('PROGRESSION');
       expect(event.title).toBe('feat(context): update memory bank');
-      expect(event.laneId).toBe('kernel');
+      expect(event.laneId).toBe('unknown');
       expect(event.gitRef).toBe('f5cac62');
       expect(event.attribution).toBe('Sean');
       expect(event.classification).toBe('autonomous');

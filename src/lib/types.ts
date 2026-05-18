@@ -1,6 +1,6 @@
 // Type definitions for the WE4FREE Lattice Deck
 
-export type LaneId = 'archivist' | 'library' | 'swarmmind' | 'kernel';
+export type LaneId = 'archivist' | 'library' | 'swarmmind' | 'kernel' | 'kucoin';
 export type ControlPlaneId = 'control-plane';
 export type EntityId = LaneId | ControlPlaneId;
 
@@ -21,6 +21,26 @@ export type EventType =
 
 export type Priority = 'critical' | 'high' | 'normal' | 'low';
 export type MessageType = 'action-required' | 'informational' | 'governance' | 'audit';
+export type OutputClass =
+  | 'lane-status'
+  | 'timeline-event'
+  | 'continuity-state'
+  | 'briefing-card'
+  | 'surface-matrix-cell'
+  | 'message-packet'
+  | 'control-plane-status'
+  | 'provenance-label';
+
+export type GraphEdgeType = 'deploys-to' | 'monitors' | 'reports-to' | 'depends-on';
+
+export interface GraphEdge {
+  sourceId: EntityId;
+  targetId: EntityId | SurfaceId;
+  edgeType: GraphEdgeType;
+  label: string;
+  verified: boolean;
+  lastObserved: string | null;
+}
 
 export interface LaneStatus {
   id: LaneId;

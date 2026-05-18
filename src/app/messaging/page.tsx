@@ -9,9 +9,10 @@ import { StatusDot } from '@/components/ui/status-dot';
 import { LayoutShell } from '@/components/layout/shell';
 import { PageContent } from '@/components/layout/page-content';
 import { CopyButton } from '@/components/ui/copy-button';
+import { SourceBadge } from '@/components/ui/source-badge';
 import {
   Send, CheckCircle2, Clock, AlertTriangle, MessageSquare,
-  Server, LayoutDashboard, Shield, RefreshCw, Tv, ChevronDown, ChevronUp, XCircle,
+  Server, LayoutDashboard, Shield, RefreshCw, Tv, Radio, ChevronDown, ChevronUp, XCircle,
 } from 'lucide-react';
 
 const lanes = [
@@ -19,6 +20,7 @@ const lanes = [
   { id: 'library', name: 'Library', icon: <LayoutDashboard size={14} /> },
   { id: 'swarmmind', name: 'SwarmMind', icon: <Tv size={14} /> },
   { id: 'kernel', name: 'Kernel', icon: <Tv size={14} /> },
+  { id: 'kucoin', name: 'Kucoin', icon: <Radio size={14} /> },
   { id: 'control-plane', name: 'Control Plane', icon: <Shield size={14} /> },
 ];
 
@@ -87,7 +89,10 @@ export default function MessagingPage() {
   return (
     <LayoutShell title="Messaging Deck">
     <PageContent>
-      <h1 className="sr-only">Messaging</h1>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-neutral-100">Messaging Deck</h1>
+        <p className="text-sm text-neutral-400 mt-1">Compose governance-safe relay messages to lanes and surfaces — multiple recipient presets, type, and priority controls</p>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
           <div className="lg:col-span-3 space-y-5">
             <Card title="Compose Message" icon={<MessageSquare size={16} />}>
@@ -195,7 +200,7 @@ export default function MessagingPage() {
           </div>
 
           <div className="lg:col-span-2">
-            <Card title="Message History" icon={<Clock size={16} />}>
+            <Card title="Message History" icon={<Clock size={16} />} sourceKind="mock">
               <div className="space-y-3">
                 {laneData?.lanes?.length && (() => {
                   const sampleMsgs: Array<{lane: string, msg: string}> = [
@@ -225,8 +230,9 @@ export default function MessagingPage() {
                       </div>
                     );
                   });
-                })()}
+                    })()}
               </div>
+              <p className="text-xs text-yellow-400/70 mt-3 italic">These are sample/demo messages for illustration — not actual sent messages.</p>
             </Card>
           </div>
         </div>

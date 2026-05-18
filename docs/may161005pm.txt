@@ -1,0 +1,467 @@
+OUTPUT_PROVENANCE:
+  agent: operator-issued-work-packet
+  lane: WE4FREE-Lattice-Deck
+  generated_at: 2026-05-16T22:xx:xx-04:00
+  session_id: lattice-deck-live-truth-packet
+  purpose: deep autonomous work packet for live truth integration, operator usefulness, and route-level evidence hardening
+
+# WE4FREE LATTICE DECK — LIVE TRUTH SURFACE & OPERATOR USEFULNESS WORK PACKET
+
+You have just completed the prior OUTPUT_PROVENANCE / observability / graph truth / display-mode work packet.
+
+Begin now. Do not ask whether to proceed.
+
+This is a deep autonomous work packet. Work phase-by-phase, keep the todo list updated, compact intelligently when needed, and preserve evidence. Do not make unsupported success claims. Every durable completion claim must be backed by code inspection, tests, build output, or direct runtime/file evidence.
+
+## Primary Mission
+
+Upgrade WE4FREE-Lattice-Deck from a visually coherent cockpit into a more truthful, operator-grade interface that:
+
+1. Distinguishes **live**, **derived**, **mock**, **stale**, **unavailable**, and **unknown** data clearly.
+2. Makes the homepage briefing more operationally useful.
+3. Surfaces Control Plane + KuCoin lane status honestly where available.
+4. Eliminates remaining “looks live but is actually mock/static” ambiguity.
+5. Improves degraded-state behavior when upstream summaries are missing or incomplete.
+6. Strengthens route-by-route data contracts, provenance visibility, and tests.
+
+The product must remain:
+- accessible,
+- briefing-first,
+- low cognitive load,
+- honest under partial data,
+- useful at 1-inch viewing distance.
+
+---
+
+# Known Context You Must Preserve
+
+The Lattice Deck currently has these major routes:
+- /
+- /matrix
+- /timeline
+- /messaging
+- /continuity
+- /catchup
+- /settings
+
+The Deck has already undergone:
+- output provenance investigation,
+- display-mode/settings verification work,
+- route-surface review,
+- accessibility quick pass,
+- test hardening work,
+- memory bank update.
+
+Known system context:
+- The Deck is intended to be an operator cockpit, not a vanity dashboard.
+- The headless summarizer writes:
+  - latest-summary.json
+  - latest-summary.js
+  under the Control Plane observations flow.
+- KuCoin lane integration has been discussed and partially surfaced.
+- KuCoin static validation has been reported complete, but later runtime phases remain queued/ongoing.
+- SESSION_STATE.json writer / per-cycle truth surfacing has been identified as a possible remaining gap.
+- Do not blur “governance lanes active” with “KuCoin lane live” unless the evidence says that.
+- Do not fabricate live lane health when only static docs exist.
+
+---
+
+# Completion Standard
+
+Do not call this complete merely because tests pass.
+
+It is complete only when:
+
+1. The data truth contract is materially clearer route-by-route.
+2. The homepage briefing better tells the operator what is actually happening right now.
+3. Mock/derived/live/stale distinctions are visible in the UI where materially relevant.
+4. KuCoin/control-plane integration claims are inspected and either:
+   - made more truthful,
+   - completed,
+   - or explicitly marked unresolved with evidence.
+5. Route-specific loading, empty, stale, and unavailable states are meaningfully improved.
+6. Tests cover the new or corrected behavior.
+7. Build/lint/typecheck/test status is verified.
+8. Docs/memory bank are updated with the truth of what changed.
+
+---
+
+# PHASE 0 — Establish Current Truth Baseline
+
+## Tasks
+1. Read:
+   - AGENTS.md
+   - README.md
+   - package.json
+   - docs relevant to output provenance / display modes / route audits
+   - memory bank context.md
+   - all route files and data adapter files relevant to live/mock state
+
+2. Produce a concise baseline map in your working notes:
+   - route
+   - primary data source
+   - whether it is live / derived / mock / static / mixed
+   - whether the UI currently labels that truth accurately
+   - whether there is a test for it
+
+3. Identify the exact files that govern:
+   - briefing home cards
+   - route badge/status indicators
+   - headless/control-plane summary ingestion
+   - KuCoin lane data presentation
+   - mock data adapter behavior
+   - missing/empty/error state handling
+
+## Required Output of Phase 0
+Create or update a durable doc:
+- `docs/LIVE_TRUTH_SURFACE_BASELINE.md`
+
+It must include:
+- Route Truth Matrix
+- Data Source Inventory
+- Current Ambiguities
+- High-value fixes selected for this packet
+
+---
+
+# PHASE 1 — Define a Route-Level Data Truth Contract
+
+## Goal
+Create a simple, reusable contract so the UI can consistently distinguish:
+- LIVE
+- DERIVED
+- MOCK
+- STATIC
+- STALE
+- UNAVAILABLE
+- UNKNOWN
+
+## Tasks
+1. Locate the current data shape used by route cards/widgets.
+2. Add or formalize a reusable typed metadata structure such as:
+   - `sourceKind`
+   - `freshness`
+   - `observedAt`
+   - `summarySource`
+   - `degradedReason`
+   - `confidence` where appropriate
+
+3. Do not overengineer. Use the smallest contract that actually improves truthfulness across routes.
+
+4. Add helper utilities/components for presenting this clearly in the UI:
+   - compact source badge,
+   - stale marker,
+   - unavailable marker,
+   - tooltip or accessible text where justified.
+
+## Evidence Standard
+- Types compile.
+- Existing usage updated where appropriate.
+- New tests prove mapping from metadata → visible state.
+
+---
+
+# PHASE 2 — Audit and Correct Homepage Briefing Truth
+
+## Goal
+The homepage is the first cockpit surface. It must tell the operator:
+- what matters now,
+- what is live vs stale,
+- what needs attention,
+- what is only placeholder/mock.
+
+## Tasks
+1. Inspect every briefing card on `/`.
+2. For each card:
+   - identify its source,
+   - confirm it is labelled honestly,
+   - identify any card that implies “live” without live proof.
+
+3. Improve the briefing with minimal but meaningful operator cues:
+   - clear degraded/healthy/unknown state,
+   - stale data timestamp where available,
+   - “derived from last observation” vs “live current reading” distinction,
+   - next action guidance only when justified.
+
+4. If one or more briefing cards are underpowered or redundant, improve them rather than merely restyling.
+
+5. Preserve readability and briefing-first structure.
+
+## Required Output
+Create or update:
+- `docs/HOME_BRIEFING_TRUTH_REVIEW.md`
+
+Include:
+- old behavior,
+- new behavior,
+- evidence,
+- unresolved gaps.
+
+---
+
+# PHASE 3 — Control Plane / Headless Summary Ingestion Hardening
+
+## Goal
+Make the Deck’s relationship to Control Plane summaries explicit and robust.
+
+## Tasks
+1. Trace how the Deck currently ingests or represents Control Plane summary data.
+2. Determine whether it uses:
+   - live fetch,
+   - static fixture,
+   - build-time file,
+   - adapter mock,
+   - or mixed fallback.
+
+3. Improve failure handling when summaries are:
+   - absent,
+   - stale,
+   - malformed,
+   - partially missing,
+   - contradictory.
+
+4. Ensure the UI does not silently show stale “normal-looking” values.
+
+5. Add at least one test for:
+   - valid summary,
+   - stale/missing summary,
+   - malformed/incomplete summary if feasible.
+
+## Required Output
+Update route/component behavior and document:
+- what the Deck actually trusts,
+- what it refuses to overclaim.
+
+Create or update:
+- `docs/CONTROL_PLANE_SUMMARY_CONTRACT.md`
+
+---
+
+# PHASE 4 — KuCoin Lane Truth Surface Audit and Repair
+
+## Goal
+Inspect every claim or visual surface tied to KuCoin lane status and make it accurate.
+
+## Tasks
+1. Search the repo for:
+   - KuCoin
+   - kucoin
+   - trading
+   - cold start
+   - dry run
+   - cycle
+   - SESSION_STATE
+   - lane status
+   - Phase D / E / F references if present
+
+2. Determine exactly what the UI currently claims about KuCoin lane state.
+
+3. Classify each visible KuCoin-related claim:
+   - proven by live/summary data,
+   - derived from documentation,
+   - stale,
+   - placeholder,
+   - unsupported.
+
+4. Fix any unsupported claims.
+
+5. Where useful, create a compact “KuCoin lane status” truth surface that can report:
+   - observed status if available,
+   - missing state if no trustworthy source,
+   - last observation time,
+   - phase/runtime caveat where supported.
+
+6. If the SESSION_STATE.json / per-cycle writer gap affects the UI truth model, document it explicitly. Do not paper over it.
+
+## Required Output
+Create or update:
+- `docs/KUCOIN_LANE_UI_TRUTH_AUDIT.md`
+
+Must include:
+- what the Deck can truthfully show now,
+- what it cannot yet know,
+- which repo/runtime artifact would be needed to make it fully live.
+
+---
+
+# PHASE 5 — Route-by-Route Degraded State Upgrade
+
+## Goal
+Every major route should behave honestly when data is missing, stale, or partial.
+
+## Routes
+- /matrix
+- /timeline
+- /messaging
+- /continuity
+- /catchup
+- /settings
+
+## Tasks
+For each relevant route:
+1. Inspect current empty/loading/error behavior.
+2. Replace vague absence with meaningful operator language.
+3. Ensure “no data” is not visually confused with “healthy.”
+4. Ensure stale data is not visually confused with current data.
+5. Ensure the route still remains useful even when some inputs fail.
+
+Examples:
+- Timeline: distinguish “no events” from “events unavailable.”
+- Messaging: distinguish “empty queue” from “message telemetry unavailable.”
+- Continuity: distinguish “continuity healthy” from “continuity source not loaded.”
+- Catch Up: distinguish “briefing unavailable” from “nothing happened.”
+
+Do not rewrite everything. Target the most valuable truth gaps.
+
+---
+
+# PHASE 6 — Evidence-Aware Status Components
+
+## Goal
+Avoid every route inventing its own ad hoc status pattern.
+
+## Tasks
+1. Extract a small, reusable status presentation pattern if the repo currently repeats:
+   - stale chips,
+   - source labels,
+   - degraded notices,
+   - confidence/freshness markers.
+
+2. Add accessible labels and compact visual behavior.
+
+3. Use it in enough places to prove it is the right abstraction, but do not churn the whole repo uselessly.
+
+4. Add component tests where appropriate.
+
+---
+
+# PHASE 7 — Data Adapter / Mock Leakage Audit
+
+## Goal
+Remove or clearly label any mock behavior that could mislead an operator.
+
+## Tasks
+1. Search for mock, fixture, placeholder, seed, demo, sample, fallback, hardcoded route state.
+2. Identify where mock-backed values enter the rendered UI.
+3. Classify:
+   - acceptable dev-only mock,
+   - problematic production-ish mock,
+   - fine because already visibly labeled,
+   - ambiguous and needing repair.
+
+4. Fix the most operator-relevant cases.
+5. Introduce guard comments or types only where they prevent future confusion.
+
+## Required Output
+Create or update:
+- `docs/MOCK_DATA_LEAKAGE_AUDIT.md`
+
+---
+
+# PHASE 8 — Catch Me Up / Briefing Readability Upgrade
+
+## Goal
+The Deck should be especially useful when the operator returns after time away.
+
+## Tasks
+1. Inspect `/catchup` and any briefing-summary surfaces.
+2. Improve the operator answer to:
+   - What changed?
+   - What is actually urgent?
+   - What is uncertain?
+   - What should I inspect first?
+
+3. Preserve accessibility:
+   - short readable blocks,
+   - strong headers,
+   - low scan burden,
+   - no dense wall-of-text overload.
+
+4. Where sources are stale or absent, say so.
+
+5. Add or update tests for at least one meaningful catchup-state scenario.
+
+---
+
+# PHASE 9 — Settings Truth & Provenance Alignment
+
+## Goal
+Settings should not imply more operational control than they provide.
+
+## Tasks
+1. Inspect settings that affect display mode, provenance, data source behavior, or operator interpretation.
+2. Verify label text matches behavior.
+3. Verify default settings do not quietly hide truth-critical state.
+4. Fix settings descriptions if they overpromise or underspecify.
+5. Ensure any provenance-related setting remains aligned with the previous packet’s work.
+
+---
+
+# PHASE 10 — Test Hardening and Build Verification
+
+## Minimum verification expected
+Run the repo’s relevant verification pipeline, including available combinations of:
+- typecheck
+- lint
+- tests
+- build
+
+Report the exact commands and outcomes.
+
+## Required test improvements
+Add/update tests covering as many of these as are practical:
+- route truth badge rendering,
+- stale vs live presentation,
+- absent summary degraded state,
+- KuCoin unresolved/unavailable truth state,
+- catchup route degraded/briefing behavior,
+- mock-versus-live distinction.
+
+Do not add brittle cosmetic snapshots unless they catch real regressions.
+
+---
+
+# PHASE 11 — Docs, Memory Bank, and Completion Record
+
+## Update durable project memory
+Update the project memory bank/context document with:
+- what this packet changed,
+- what it clarified,
+- what it intentionally did not fix,
+- any remaining externally blocked truths.
+
+## Final completion report must include
+1. Files changed
+2. Route surfaces improved
+3. New docs created
+4. Tests added/updated
+5. Build/lint/typecheck/test results
+6. Any unresolved truths or blocked live integrations
+7. Whether the Deck is now more honest, more useful, or both
+8. OUTPUT_PROVENANCE block conforming to repo requirements
+
+---
+
+# Explicit Non-Goals
+
+Do NOT:
+- fabricate live telemetry,
+- claim KuCoin is live if only docs/static state support that,
+- overbuild a giant new framework,
+- redesign the entire Deck just to satisfy this packet,
+- conceal unresolved data gaps behind optimistic copy,
+- stop after trivial lint fixes.
+
+---
+
+# Completion Threshold
+
+This packet is complete only when the Deck becomes materially better at answering:
+
+1. “What is actually happening?”
+2. “How fresh is this?”
+3. “What is inferred versus observed?”
+4. “What should I trust?”
+5. “What should I inspect next?”
+
+Begin now.

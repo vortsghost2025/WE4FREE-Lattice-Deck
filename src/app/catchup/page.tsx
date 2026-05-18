@@ -1,246 +1,309 @@
 'use client';
 
-import { useState } from 'react';
-import { useData } from '@/lib/hooks/useData';
+import { useEffect, useState, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { LayoutShell } from '@/components/layout/shell';
 import { PageContent } from '@/components/layout/page-content';
+import { getProvenance } from '@/lib/utils/provenance';
+import { SourceBadge } from '@/components/ui/source-badge';
+import { FreshnessMarker } from '@/components/ui/freshness-marker';
+import { computeDataTruth } from '@/lib/contracts/data-truth';
 import {
-  AlertTriangle, CheckCircle2, Clock, GitBranch, Activity,
-  RefreshCw, Copy, MessageSquare, Filter, ChevronDown, ChevronUp, XCircle, Shield,
+  AlertTriangle, CheckCircle2, Clock, RefreshCw,
+  Volume2, ChevronDown, ChevronUp, XCircle, Activity, List,
 } from 'lucide-react';
 
-const catchUpStatic = {
-  humanReadable: {
-    whatChanged: [
-      'Archivist: Recovery snapshot regenerated (12/12 PASS)',
-      'Control Plane: Updated to coordination v2.4.1',
-      'Library: Graph index scope resolver modified on desktop (WIP)',
-    ],
-    whatBroke: [
-      'Library CI loop failing since 10:40 — graph scope index overflow, ~20 failures',
-      'Library desktop↔headless divergence on scope resolver branch',
-    ],
-    whatWasFixed: [
-      'Archivist block chain corruption in block 2846 auto-repaired',
-      'Archivist CI push failures resolved (network issue cleared)',
-    ],
-    whatNeedsOperator: [
-      'Library sovereignty below threshold (88.2%) — unblock decision needed',
-      'Library branch feat/graph-index-scope is 5 ahead, 3 behind main',
-    ],
-    whichAgents: ['archivist-agent-v3', 'library-agent-v3', 'swarm-agent-v2', 'kernel-agent-v1', 'mayor-proxy'],
-  },
-  researcher: {
-    causalChain: [
-      { timestamp: 'May 14 08:12', event: 'Archivist recovery snapshot regenerated', cause: 'Automated cycle' },
-      { timestamp: 'May 14 07:45', event: 'Library CI failures begin', cause: 'Graph scope index overflow' },
-      { timestamp: 'May 14 03:30', event: 'Library scope resolver revert on desktop', cause: 'Conflict with headless branch' },
-      { timestamp: 'May 14 03:00', event: 'SwarmMind iteration 139 complete', cause: 'Autonomous' },
-      { timestamp: 'May 14 01:00', event: 'Control Plane rig coordination update', cause: 'Operator deployment' },
-      { timestamp: 'May 14 02:15', event: 'Archivist block chain repair', cause: 'Corruption auto-detected' },
-    ],
-    gitRefs: ['a3f8c2e', 'b71d4f0', 'e90aa31', 'c4d5e6f', 'cp-2.4.1'],
-    artifacts: [
-      '/artifacts/archivist/snapshot-20260514-0812',
-      '/artifacts/library/ci-log-20260514-0745',
-      '/artifacts/swarmmind/iteration-139',
-      '/artifacts/archivist/compact-1247',
-      '/artifacts/archivist/repair-2846',
-    ],
-    laneAttribution: {
-      archivist: ['recovery snapshot', 'block chain repair', 'CI push recovery', 'continuous-improvement loop'],
-      library: ['sovereignty cycle 139', 'graph index scope explosion', 'scope resolver WIP'],
-      swarmmind: ['lane loop iteration 139'],
-      kernel: ['health signal baseline update'],
-      'control-plane': ['rig coordination update v2.4.1'],
-    },
-  },
-  operator: {
-    decisionsNeeded: [
-      { title: 'Library Sovereignty Below Threshold', description: 'compact/restore = 88.2%. Quarantine or allow headless to continue?', priority: 'critical' as const, lane: 'Library' },
-      { title: 'Library Branch Divergence', description: 'feat/graph-index-scope: 5 ahead / 3 behind main. Merge or hold?', priority: 'high' as const, lane: 'Library' },
-    ],
-  },
-};
-
-function SectionHeader({ icon, title, badge }: { icon: React.ReactNode; title: string; badge?: string }) {
+function ToggleButton({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
   return (
-    <div className="flex items-center gap-2 mb-3">
-      <span className="text-lg">{icon}</span>
-      <h3 className="text-base font-semibold text-neutral-100">{title}</h3>
-      {badge && <Badge variant="info">{badge}</Badge>}
-    </div>
+    <button onClick={onClick} aria-pressed={active}
+      className={`px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${active ? 'bg-indigo-500 text-white' : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'}`}>
+      {label}
+    </button>
   );
 }
 
 export default function CatchUpPage() {
-  const { lanes } = useData();
+  const [summary, setSummary] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const [viewMode, setViewMode] = useState<'human' | 'researcher'>('human');
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await fetch('/api/briefing');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setSummary(data);
+      setError(null);
+    } catch (err) {
+      console.error('Failed to load briefing:', err);
+      setError('Could not load briefing data. Using fallback view.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const needsSean = summary?.needsSean;
+  const decisions = needsSean?.decisions || [];
+  const blockers = needsSean?.blockers || [];
+  const totalItems = decisions.length + blockers.length;
+
+  const summaryTruth = summary && '_provenance' in summary
+    ? computeDataTruth(summary._provenance, summary._observedAt || null)
+    : null;
+
+  const speakSummary = () => {
+    if (!summary) return;
+    if (!('speechSynthesis' in window)) return;
+    const parts: string[] = [];
+    if (totalItems > 0) {
+      parts.push(`${totalItems} item${totalItems > 1 ? 's' : ''} need your attention.`);
+      decisions.forEach((d: any) => parts.push(`${d.title}. ${d.description}`));
+      blockers.forEach((b: any) => parts.push(`${b.title}. ${b.description}`));
+    }
+    parts.push(summary.sinceLastChecked?.summary || '');
+    if (summary.needsSean?.hasUrgent) {
+      parts.push(summary.needsSean.summary);
+    }
+    const text = parts.join(' ');
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 0.85;
+    utter.volume = 1;
+    window.speechSynthesis.speak(utter);
+  };
 
   return (
     <LayoutShell title="Catch Me Up">
-    <PageContent>
-      <h1 className="sr-only">Catch Me Up</h1>
-      <div className="space-y-5">
-          <Card title="I Was Gone — Catch Me Up" icon={<Clock size={16} />} className="border-indigo-500/30">
-            <div className="text-center py-3">
-              <p className="text-sm text-neutral-400 mb-4">Last catch-up: 38 min ago. 14 events since then.</p>
-              <div className="flex gap-3 justify-center">
-        <button onClick={() => setViewMode('human')} aria-pressed={viewMode === 'human'}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'human' ? 'bg-indigo-500 text-white' : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'}`}>
-          Human Summary
-        </button>
-        <button onClick={() => setViewMode('researcher')} aria-pressed={viewMode === 'researcher'}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'researcher' ? 'bg-indigo-500 text-white' : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'}`}>
-                  Researcher View
-                </button>
-                <button className="px-4 py-2 rounded-lg text-sm font-medium bg-neutral-800 text-orange-400 hover:bg-neutral-700 transition-colors border border-orange-500/20">
-                  ⚡ Operator Only
-                </button>
+      <PageContent>
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-neutral-100">Catch Me Up</h1>
+          <p className="text-sm text-neutral-400 mt-1">Quick orientation — recent events, decisions needing your input, blockers, and lane-level summaries</p>
+        </div>
+        <div className="space-y-5">
+          {/* Header */}
+          <Card title="Catch Me Up" icon={<Clock size={18} />} provenance={getProvenance(summary)} sourceKind={summaryTruth?.sourceKind} observedAt={summaryTruth?.observedAt}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-base text-neutral-400">
+                {summary
+                  ? `Last updated: ${new Date(summary.generatedAt).toLocaleString()}`
+                  : 'Loading latest state...'}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={speakSummary}
+                  aria-label="Read summary aloud"
+                  className="flex items-center gap-2"
+                >
+                  <Volume2 size={16} />
+                  Read Aloud
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={loadData}
+                  aria-label="Refresh data"
+                  className="flex items-center gap-2"
+                >
+                  <RefreshCw size={16} />
+                  Refresh
+                </Button>
               </div>
+            </div>
+            <div className="flex gap-3 mt-4 flex-wrap">
+              <ToggleButton active={viewMode === 'human'} onClick={() => setViewMode('human')} label="Human Summary" />
+              <ToggleButton active={viewMode === 'researcher'} onClick={() => setViewMode('researcher')} label="Researcher View" />
             </div>
           </Card>
 
-          <Card title="⚡ Decisions Needed" icon={<AlertTriangle size={16} />} className="border-red-500/20">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {catchUpStatic.operator.decisionsNeeded.map((d, i) => (
-                <div key={i} className="p-4 rounded-lg bg-red-500/5 border border-red-500/20">
-                  <div className="flex items-start gap-2">
-                    <Badge variant={d.priority}>{d.priority}</Badge>
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-red-400">{d.title}</div>
-                      <p className="text-sm text-neutral-400 mt-1">{d.description}</p>
-                      <span className="text-xs text-neutral-400 mt-1 inline-block">Lane: {d.lane}</span>
+          {/* Decisions & Blockers Needed — always visible */}
+          <Card
+            title={totalItems > 0 ? `${totalItems} Item${totalItems > 1 ? 's' : ''} Needing Attention` : 'All Systems Normal'}
+            icon={<AlertTriangle size={18} />}
+            className={totalItems > 0 ? 'border-red-500/20' : 'border-green-500/20'}
+            provenance={getProvenance(summary)}
+          >
+            {totalItems > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {decisions.map((d: any, i: number) => (
+                  <div key={`d-${d.id || i}`} className="p-4 rounded-lg bg-red-500/5 border border-red-500/20">
+                    <div className="flex items-start gap-3">
+                      <Badge variant={d.priority as any} className="mt-0.5 shrink-0">{d.priority}</Badge>
+                      <div className="min-w-0">
+                        <div className="text-base font-semibold text-red-400 mb-1">{d.title}</div>
+                        <p className="text-sm text-neutral-400">{d.description}</p>
+                        <span className="text-xs text-neutral-500 mt-1 inline-block">Lane: {d.laneId || 'unknown'}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+                {blockers.map((b: any, i: number) => (
+                  <div key={`b-${b.id || i}`} className="p-4 rounded-lg bg-orange-500/5 border border-orange-500/20">
+                    <div className="flex items-start gap-3">
+                      <XCircle size={18} className="text-orange-400 flex-shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <div className="text-base font-semibold text-orange-400 mb-1">{b.title}</div>
+                        <p className="text-sm text-neutral-400">{b.description}</p>
+                        <span className="text-xs text-neutral-500 mt-1 inline-block">Lane: {b.laneId || 'unknown'}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-4">
+                <CheckCircle2 size={32} className="text-green-400 mx-auto mb-2" />
+                <p className="text-base text-neutral-300">No decisions required right now.</p>
+                <p className="text-sm text-neutral-400 mt-1">All lanes operating within expected parameters.</p>
+              </div>
+            )}
           </Card>
 
-          {viewMode === 'human' ? (
+          {loading && !summary && (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>
+              <span className="ml-3 text-sm text-neutral-400">Loading summary...</span>
+            </div>
+          )}
+
+          {error && !summary && (
+            <Card title="Error" className="border-red-500/20" provenance="ERROR">
+              <p className="text-base text-red-400">{error}</p>
+              <Button variant="outline" size="sm" onClick={loadData} className="mt-3">Retry</Button>
+            </Card>
+          )}
+
+          {summary && viewMode === 'human' && (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-5">
-                  <Card>
-                    <SectionHeader icon={<GitBranch size={14} />} title="What Changed" badge={String(catchUpStatic.humanReadable.whatChanged.length)} />
-                    <ul className="space-y-2">
-                      {catchUpStatic.humanReadable.whatChanged.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-neutral-300">
-                          <CheckCircle2 size={14} className="text-green-400 mt-0.5 flex-shrink-0" />{item}
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
-                  <Card>
-                    <SectionHeader icon={<RefreshCw size={14} />} title="What Was Fixed" badge={String(catchUpStatic.humanReadable.whatWasFixed.length)} />
-                    <ul className="space-y-2">
-                      {catchUpStatic.humanReadable.whatWasFixed.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-neutral-300">
-                          <Activity size={14} className="text-cyan-400 mt-0.5 flex-shrink-0" />{item}
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
-                </div>
-                <div className="space-y-5">
-                  <Card>
-                    <SectionHeader icon={<XCircle size={14} />} title="What Broke" badge={String(catchUpStatic.humanReadable.whatBroke.length)} />
-                    <ul className="space-y-2">
-                      {catchUpStatic.humanReadable.whatBroke.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-neutral-300">
-                          <XCircle size={14} className="text-red-400 mt-0.5 flex-shrink-0" />{item}
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
-                  <Card>
-                    <SectionHeader icon={<AlertTriangle size={14} />} title="Needs Your Attention" badge={String(catchUpStatic.humanReadable.whatNeedsOperator.length)} />
-                    <ul className="space-y-2">
-                      {catchUpStatic.humanReadable.whatNeedsOperator.map((item, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-orange-400">
-                          <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />{item}
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
-                </div>
-              </div>
-              <Card>
-                <SectionHeader icon={<MessageSquare size={14} />} title="Agents Involved" />
-                <div className="flex flex-wrap gap-2">
-                  {catchUpStatic.humanReadable.whichAgents.map((a) => <Badge key={a} variant="info" className="text-sm">{a}</Badge>)}
-                </div>
-              </Card>
-            </>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-              <div className="lg:col-span-3">
-                <Card>
-                  <SectionHeader icon={<Activity size={14} />} title="Causal Chain" />
-                  <div className="space-y-4">
-                    {catchUpStatic.researcher.causalChain.map((ev, i) => (
-                      <div key={i} className="relative pl-6">
-                        {i < catchUpStatic.researcher.causalChain.length - 1 && <div className="absolute left-2 top-8 bottom-0 w-0.5 bg-neutral-700" />}
-                        <div className="absolute left-0 top-1 w-3 h-3 rounded-full bg-indigo-500 border-2 border-neutral-950" />
-                        <div className="text-sm">
-                          <span className="text-neutral-400 text-xs">{ev.timestamp}</span>
-                          <p className="text-neutral-200">{ev.event}</p>
-                          {ev.cause && <p className="text-xs text-neutral-400 italic mt-1">Cause: {ev.cause}</p>}
-                        </div>
+              {/* One-liner status */}
+              <Card title="Current Status" icon={<Activity size={16} />} provenance={getProvenance(summary)}>
+              <p className="text-lg font-semibold text-neutral-100 mb-2">
+                {summary.mostImportantInsight?.headline || 'All systems nominal'}
+                </p>
+                <p className="text-base text-neutral-400">
+                  {summary.mostImportantInsight?.body || 'No action required at this time.'}
+                </p>
+                {summary.mostImportantInsight?.supportingData && (
+                  <div className="flex flex-wrap gap-4 mt-3">
+                    {summary.mostImportantInsight.supportingData.slice(0, 4).map((d: any, i: number) => (
+                      <div key={i} className="text-sm">
+                        <span className="text-neutral-500">{d.label}: </span>
+                        <span className="text-neutral-200 font-medium">{d.value}</span>
                       </div>
                     ))}
                   </div>
-                </Card>
-              </div>
-              <div className="lg:col-span-2 space-y-5">
-                <Card title="Git References" icon={<GitBranch size={16} />}>
-                  <div className="flex flex-wrap gap-2">
-                    {catchUpStatic.researcher.gitRefs.map(r => <Badge key={r} variant="info"><GitBranch size={12} className="mr-1" />{r}</Badge>)}
+                )}
+              </Card>
+
+              {/* Since you last checked */}
+              <Card title="Since You Last Checked" icon={<Clock size={16} />} provenance={getProvenance(summary)}>
+                <p className="text-base text-neutral-400 mb-3">
+                  {summary.sinceLastChecked?.summary || 'No recent activity'}
+                </p>
+                {summary.sinceLastChecked?.notableChange && (
+                  <div className={`mb-3 px-4 py-3 rounded-lg border ${
+                    summary.sinceLastChecked.notableChange.severity === 'critical'
+                      ? 'border-red-500/30 bg-red-500/5'
+                      : summary.sinceLastChecked.notableChange.severity === 'warning'
+                      ? 'border-yellow-500/30 bg-yellow-500/5'
+                      : 'border-blue-500/30 bg-blue-500/5'
+                  }`} role="alert">
+                    <p className="text-base font-medium text-neutral-200">
+                      {summary.sinceLastChecked.notableChange.title}
+                    </p>
+                    <p className="text-sm text-neutral-400 mt-1">
+                      {summary.sinceLastChecked.notableChange.description}
+                    </p>
                   </div>
-                </Card>
-                <Card title="Artifacts" icon={<Copy size={16} />}>
-                  <ul className="space-y-1">
-                    {catchUpStatic.researcher.artifacts.map(p => <li key={p}><a href="#" className="text-indigo-400 hover:underline text-sm">{p}</a></li>)}
-                  </ul>
-                </Card>
-                <Card title="Lane Attribution" icon={<Filter size={16} />}>
-                  {Object.entries(catchUpStatic.researcher.laneAttribution).map(([lane, actions]) => (
-                    <div key={lane} className="mb-3 last:mb-0">
-                      <div className="text-sm font-medium text-neutral-200 capitalize mb-1">{lane}</div>
-                      <ul className="ml-3 space-y-0.5">
-                        {actions.map(a => <li key={a} className="text-sm text-neutral-400">• {a}</li>)}
-                      </ul>
+                )}
+                <button
+                  onClick={() => setExpanded(!expanded)}
+                  className="flex items-center gap-1 text-sm text-indigo-400 hover:text-indigo-300"
+                  aria-expanded={expanded}
+                >
+                  {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  {expanded ? 'Hide events' : `Show ${summary.sinceLastChecked?.events?.length || 0} events`}
+                </button>
+                {expanded && summary.sinceLastChecked?.events?.length > 0 && (
+                  <div className="space-y-2 mt-3 max-h-64 overflow-y-auto">
+                    {summary.sinceLastChecked.events.slice(0, 12).map((event: any, idx: number) => {
+                      const typeColors: Record<string, string> = {
+                        PROGRESSION: 'text-emerald-400 border-emerald-500/30',
+                        REGRESSION: 'text-red-400 border-red-500/30',
+                        REPAIR: 'text-blue-400 border-blue-500/30',
+                        UNDO: 'text-orange-400 border-orange-500/30',
+                        INFRASTRUCTURE: 'text-neutral-400 border-neutral-500/30',
+                      };
+                      const cc = typeColors[event.type] || 'text-neutral-400 border-neutral-500/30';
+                      return (
+                        <div key={event.id || idx} className="flex items-start gap-2 text-sm">
+                          <span className={`shrink-0 mt-0.5 px-1.5 py-0.5 rounded border font-mono text-xs ${cc}`}>{event.type}</span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-neutral-200 truncate">{event.title}</p>
+                            <p className="text-neutral-500 text-xs">
+                              {event.timestamp ? new Date(event.timestamp).toLocaleString() : ''}
+                              {event.gitRef ? ` · ${event.gitRef}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+
+              {/* Lane summary */}
+              <Card title="Lane Summary" icon={<List size={16} />} provenance={getProvenance(summary)}>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {['archivist', 'kernel', 'library', 'swarmmind', 'kucoin', 'control-plane'].map(l => {
+                    const laneData = summary.activeNow?.lanes?.find((x: any) => x.id === l);
+                    const statusColor = laneData?.status === 'blocked' ? 'text-red-400' : laneData?.status === 'active' ? 'text-green-400' : 'text-neutral-500';
+                    return (
+                      <div key={l} className="p-3 rounded-lg bg-neutral-800/50 border border-neutral-700/30">
+                        <div className="text-sm font-semibold text-neutral-100 capitalize">{laneData?.name || l}</div>
+                        {laneData ? (
+                          <>
+                            <div className={`text-xs font-medium mt-1 ${statusColor}`}>{laneData.status}</div>
+                            {laneData.currentTask && (
+                              <div className="text-xs text-neutral-500 mt-0.5 truncate">{laneData.currentTask}</div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="text-xs text-neutral-500 mt-1">No data</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            </>
+          )}
+
+          {summary && viewMode === 'researcher' && (
+            <Card title="Researcher View" icon={<Activity size={16} />} provenance={getProvenance(summary)}>
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {summary.sinceLastChecked?.events?.slice(0, 8).map((ev: any, i: number) => (
+                    <div key={i} className="p-3 rounded-lg bg-neutral-800/40 border border-neutral-700/30">
+                      <div className="text-xs text-neutral-500">{ev.timestamp ? new Date(ev.timestamp).toLocaleString() : ''}</div>
+                      <div className="text-sm text-neutral-200 mt-1">{ev.title}</div>
+                      <Badge variant={ev.type?.toLowerCase() as any} className="mt-1">{ev.type}</Badge>
                     </div>
                   ))}
-                </Card>
-                <Card title="Classification Summary" icon={<Shield size={16} />}>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between items-center py-2 border-b border-neutral-700/30">
-                      <span className="text-neutral-400">Regression</span>
-                      <Badge variant="error">Library graph index scope explosion</Badge>
-                    </div>
-                    <div className="flex justify-between items-center py-2 border-b border-neutral-700/30">
-                      <span className="text-neutral-400">Progression</span>
-                      <Badge variant="progression">Archivist self-improvement enabled</Badge>
-                    </div>
-                    <div className="flex justify-between items-center py-2 border-b border-neutral-700/30">
-                      <span className="text-neutral-400">Swarm & Kernel</span>
-                      <Badge variant="success">Stable — no regressions</Badge>
-                    </div>
-                    <div className="pt-2">
-                      <span className="text-sm text-neutral-400">Unresolved Uncertainty:</span>
-                      <ul className="mt-1 space-y-0.5">
-                        <li className="text-sm text-yellow-400">• Library scope explosion root cause not confirmed</li>
-                        <li className="text-sm text-yellow-400">• Whether desktop revert fully resolved divergence</li>
-                      </ul>
-                    </div>
-                  </div>
-                </Card>
+                </div>
+                <p className="text-sm text-neutral-400 mt-2">
+                  {summary.agentProvenance?.notes || ''}
+                </p>
               </div>
-            </div>
+            </Card>
           )}
         </div>
       </PageContent>

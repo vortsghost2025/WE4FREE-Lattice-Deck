@@ -1,23 +1,16 @@
-'use client';
-
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 export type DisplayMode = 'default' | 'big-text';
 
 const STORAGE_KEY = 'lattice-display-mode';
 
-export function useDisplayMode() {
-  const [mode, setMode] = useState<DisplayMode>('default');
-  const [mounted, setMounted] = useState(false);
+function getStoredMode(): DisplayMode {
+  if (typeof window === 'undefined') return 'default';
+  return (localStorage.getItem(STORAGE_KEY) as DisplayMode) || 'default';
+}
 
-  useEffect(() => {
-    setMounted(true);
-    const stored = localStorage.getItem(STORAGE_KEY) as DisplayMode | null;
-    if (stored === 'big-text') {
-      setMode('big-text');
-      document.documentElement.setAttribute('data-mode', 'big-text');
-    }
-  }, []);
+export function useDisplayMode() {
+  const [mode, setMode] = useState<DisplayMode>(getStoredMode);
 
   const toggle = () => {
     setMode((prev) => {
@@ -27,6 +20,8 @@ export function useDisplayMode() {
       return next;
     });
   };
+
+  const mounted = true;
 
   return { mode, toggle, mounted };
 }

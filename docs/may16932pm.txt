@@ -1,0 +1,376 @@
+# WE4FREE LATTICE DECK — DEEP AUTONOMOUS WORK PACKET 2
+## Theme: Turn the now-corrected provenance/display surface into a harder, clearer, more truthful product
+
+You have just completed the prior OUTPUT_PROVENANCE work packet.
+
+Do not ask whether to begin.
+Do not summarize the packet and wait.
+Begin immediately.
+
+Your job is to continue from the current repository state and execute the next high-value pass across product truth, observability, interaction fidelity, and repo maintainability.
+
+---
+
+# PRIMARY OBJECTIVE
+
+The first packet established that:
+- output/provenance display has been investigated and materially improved,
+- docs/memory were updated,
+- route surfaces were audited,
+- readability/accessibility received an initial pass.
+
+This second packet must answer:
+
+> “Now that the Lattice Deck is more truthful, is it also easier to understand, harder to misrepresent, and more maintainable for future autonomous agents?”
+
+Work until you have completed all phases below or have a real blocking condition that cannot be solved locally.
+
+---
+
+# PHASE 0 — RELOAD THE CURRENT TRUTH
+
+Before changing anything:
+
+1. Read:
+   - AGENTS.md
+   - docs/OUTPUT_PROVENANCE.txt
+   - .kilocode/rules/memory-bank/context.md
+   - any docs created in the prior packet:
+     - docs/DISPLAY_MODE_AND_PROVENANCE_SETTINGS_VERIFICATION.md
+     - docs/ROUTE_SURFACE_AUDIT.md
+     - docs/hooks/use-display-mode.test.ts
+     - docs/hooks/use-provenance-settings.test.ts
+     - any other recent docs clearly tied to the prior packet
+
+2. Inspect git status and recent diff/history to understand exactly what the previous work changed.
+
+3. Build a compact “current truth map” for yourself:
+   - what is now proven fixed,
+   - what remains only partially verified,
+   - what still appears suspicious or merely documented.
+
+Do not write a public summary yet. Use this as the base for the remaining work.
+
+---
+
+# PHASE 1 — PROVENANCE SURFACE HARDENING
+
+Goal:
+Verify that provenance is not just present, but semantically useful and consistently discoverable.
+
+Audit the UI and supporting logic for:
+
+1. Where OUTPUT_PROVENANCE-like information is surfaced to the user.
+2. Whether the surface is:
+   - visible enough,
+   - semantically labeled,
+   - comprehensible without prior project knowledge,
+   - consistent across routes.
+3. Whether there are places where provenance exists in state/data but is:
+   - hidden,
+   - collapsed too aggressively,
+   - represented ambiguously,
+   - disconnected from the artifact it describes.
+
+Look specifically for:
+- cards,
+- side panels,
+- settings toggles,
+- catch-up or continuity views,
+- messaging surfaces,
+- graph or node detail panels,
+- any “metadata” regions that are actually provenance-critical.
+
+Deliverables:
+- Improve any clear weak points in code.
+- Add or update tests where reasonable.
+- Create:
+  - `docs/PROVENANCE_SURFACE_HARDENING.md`
+
+That doc must include:
+- route/surface checked,
+- current behavior,
+- issue found or “verified adequate,”
+- code changes made,
+- remaining unresolved questions.
+
+---
+
+# PHASE 2 — “WHAT AM I LOOKING AT?” READABILITY PASS
+
+Goal:
+A fresh operator or reviewer should be able to land on key routes and quickly understand the page’s purpose.
+
+Inspect the major route pages and answer:
+
+- Is the page title doing enough?
+- Is the opening explanatory text accurate?
+- Is the relationship between graph / continuity / messaging / provenance obvious?
+- Are there surfaces whose names make sense only to someone already steeped in the project?
+- Are route-level descriptions missing the “why this matters” sentence?
+
+Target routes may include:
+- `/`
+- `/graph`
+- `/catchup`
+- `/continuity`
+- `/messaging`
+- `/settings`
+- any other route that now appears central after repository inspection.
+
+Make focused edits:
+- Do not bloat pages with essays.
+- Add short, high-signal orientation copy where needed.
+- Preserve the project’s tone.
+- Prefer clarity over cleverness.
+
+Deliverables:
+- Code/content changes as justified.
+- `docs/ROUTE_READABILITY_PASS.md`
+
+Include:
+- before/after rationale for every changed route,
+- routes intentionally not changed and why.
+
+---
+
+# PHASE 3 — DISPLAY MODE / PROVENANCE SETTINGS CONTRACT
+
+Goal:
+The interaction contract for display mode and provenance settings should be explicit, tested, and hard to accidentally regress.
+
+Investigate:
+
+1. The complete state flow for display mode.
+2. The complete state flow for provenance visibility/settings.
+3. Default state semantics.
+4. Hydration / mounted-state behavior.
+5. Local persistence behavior, if present.
+6. Whether settings are applied consistently across route transitions or page reloads.
+
+Potential failure modes to eliminate:
+- defaults differ from persisted restored state without explanation,
+- client/server hydration mismatch,
+- provenance setting changes but some route does not honor it,
+- mode labels drift from actual behavior,
+- tests cover hooks but not the user-facing contract.
+
+Deliverables:
+- Strengthen implementation if needed.
+- Expand tests beyond the initial hook tests where useful.
+- Create:
+  - `docs/DISPLAY_AND_PROVENANCE_CONTRACT.md`
+
+The document must state:
+- actual defaults,
+- persistence semantics,
+- route/application reachability,
+- what tests now prove,
+- what is still not proven.
+
+---
+
+# PHASE 4 — CATCH-UP / CONTINUITY SURFACE TRUTH AUDIT
+
+Goal:
+Check whether catch-up and continuity surfaces faithfully communicate project state rather than merely presenting attractive summaries.
+
+Audit:
+- labels,
+- headings,
+- empty states,
+- stale/loaded states,
+- timeline or continuity entries,
+- summaries derived from back-end or static data.
+
+Questions:
+1. Can the UI imply completion when only partial evidence exists?
+2. Can the UI imply freshness when data may be stale?
+3. Are missing data states represented honestly?
+4. Does the page clearly distinguish:
+   - verified fact,
+   - imported summary,
+   - inferred state,
+   - absence of data?
+
+Make practical fixes where justified.
+
+Deliverables:
+- Code/test changes as needed.
+- `docs/CATCHUP_CONTINUITY_TRUTH_AUDIT.md`
+
+---
+
+# PHASE 5 — GRAPH SURFACE SEMANTICS REVIEW
+
+Goal:
+The graph is central to the project. Make it more semantically honest and less visually misleading where feasible.
+
+Inspect graph-related code and UI for:
+- node labels,
+- edge labels,
+- status labels,
+- legend clarity,
+- filtering behavior,
+- “empty graph” or “no matching results” states,
+- whether hidden filtering choices can mislead the operator about what is absent.
+
+Do not redesign the graph wholesale.
+Do identify and fix places where the visible semantics can overstate confidence or hide important caveats.
+
+Examples:
+- A filter state that makes the graph look sparse with no explanation.
+- A badge or label that seems categorical but is actually derived/partial.
+- A legend that does not explain one of the actual visible states.
+
+Deliverables:
+- Targeted improvements.
+- `docs/GRAPH_SURFACE_SEMANTICS_REVIEW.md`
+
+---
+
+# PHASE 6 — TEST HARDENING FOR PRODUCT TRUTH
+
+Goal:
+Raise the test floor around the things this app now claims to communicate.
+
+Look for high-value missing tests around:
+- visible provenance behavior,
+- display settings persistence,
+- route orientation text,
+- catch-up/continuity honest-state behavior,
+- graph filters or label semantics,
+- any component touched in Phases 1–5.
+
+Prefer:
+- small focused tests,
+- route/component behavior,
+- assertions on user-visible semantics,
+over:
+- huge brittle snapshots.
+
+Deliverables:
+- Add meaningful tests.
+- Run the full test suite.
+- Update counts in memory/docs accurately.
+
+Create:
+- `docs/PRODUCT_TRUTH_TEST_HARDENING.md`
+
+Include:
+- tests added,
+- why each test matters,
+- final test counts and command results.
+
+---
+
+# PHASE 7 — DEAD COPY / MISLEADING COPY SWEEP
+
+Goal:
+Find wording that no longer matches the product’s real behavior.
+
+Search for:
+- outdated descriptions,
+- overclaims,
+- language suggesting automation or certainty not actually present,
+- old references to removed features,
+- pages that still describe old architecture,
+- docs conflicting with actual UI.
+
+You may edit:
+- route copy,
+- component copy,
+- docs that are clearly stale and low-risk to correct.
+
+Do not rewrite the project voice.
+Do remove or repair language that is materially misleading.
+
+Deliverables:
+- Changes as justified.
+- `docs/COPY_TRUTH_SWEEP.md`
+
+---
+
+# PHASE 8 — DEVELOPER MAINTAINABILITY PASS
+
+Goal:
+Make the areas touched by these two packets easier for future agents and humans to continue safely.
+
+Inspect for:
+- repeated route labels or duplicate copy,
+- repeated display/provenance condition logic,
+- components that now clearly need small extraction,
+- tests that could be made more readable with helpers,
+- docs that should cross-reference each other.
+
+Make only low-risk, high-leverage refactors.
+Do not go on a full architecture binge.
+
+Deliverables:
+- Code cleanup where genuinely helpful.
+- `docs/MAINTAINABILITY_PASS_OUTPUT_SURFACES.md`
+
+---
+
+# PHASE 9 — FINAL VERIFICATION GATES
+
+Run and record:
+
+- `tsc --noEmit`
+- `bun lint`
+- `vitest run`
+- `bun run build` or the repository’s actual production build command
+
+If a known pre-existing build issue still exists:
+- verify whether it remains identical,
+- document it precisely,
+- do not claim build clean if it is not clean.
+
+Then update:
+- `.kilocode/rules/memory-bank/context.md`
+
+Add a session entry that states:
+- packet 2 completed,
+- files/docs created,
+- tests/build/lint results,
+- any unresolved issues,
+- exact next safe action.
+
+---
+
+# COMPLETION STANDARD
+
+Do not stop merely because:
+- tests pass,
+- docs were written,
+- a few visual changes were made.
+
+This packet is complete only when:
+
+1. Provenance discoverability and semantics have been audited and improved where needed.
+2. Major routes are clearer to a first-time reviewer.
+3. Display/provenance settings behavior is explicitly documented and more regression-resistant.
+4. Catch-up/continuity truthfulness has been checked.
+5. Graph semantics have been reviewed for misleading states.
+6. Product-truth tests have been strengthened.
+7. Misleading copy has been swept.
+8. Maintainability was improved where low-risk.
+9. Memory bank is updated with evidence.
+10. Final response includes a valid OUTPUT_PROVENANCE block.
+
+---
+
+# FINAL RESPONSE FORMAT
+
+When finished, respond with:
+
+1. `STATUS: COMPLETE` or `STATUS: BLOCKED`
+2. Concise phase-by-phase completion summary
+3. Files created
+4. Files modified
+5. Verification commands and pass/fail outcomes
+6. Exact remaining known issues, if any
+7. Exact next safe action
+8. Valid `OUTPUT_PROVENANCE` block
+
+Begin now.

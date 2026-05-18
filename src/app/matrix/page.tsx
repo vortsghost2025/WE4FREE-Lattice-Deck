@@ -8,6 +8,7 @@ import { PageContent } from '@/components/layout/page-content';
 import { LayoutShell } from '@/components/layout/shell';
 import { Info, Server } from 'lucide-react';
 import { ShieldIcon } from '@/components/ui/shield-icon';
+import { SourceBadge } from '@/components/ui/source-badge';
 import type { SurfaceId, EntityId } from '@/lib/types';
 
 const surfaceColors: Record<SurfaceId, string> = {
@@ -22,6 +23,7 @@ const entityNames: Record<EntityId, string> = {
   library: 'Library',
   swarmmind: 'SwarmMind',
   kernel: 'Kernel',
+  kucoin: 'Kucoin',
   'control-plane': 'Control Plane',
 };
 
@@ -94,8 +96,12 @@ export default function MatrixPage() {
       <PageContent>
         <div className="space-y-5">
           <div>
-            <h2 className="text-xl font-semibold text-neutral-100">Surface Matrix</h2>
-            <p className="text-sm text-neutral-400 mt-1">Where each lane is alive across execution surfaces</p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold text-neutral-100">Surface Matrix</h1>
+              <SourceBadge sourceKind="mock" />
+            </div>
+            <p className="text-sm text-neutral-400 mt-1">Where each lane is alive across execution surfaces — Desktop, Headless, Gastown, and VPS</p>
+            <p className="text-xs text-yellow-400/70 mt-1 italic">Data shown is a static mock — not live. Cell states are illustrative examples, not current operational status.</p>
           </div>
           <div className="overflow-x-auto rounded-lg border border-neutral-700/30">
             <table className="w-full border-collapse">
@@ -147,10 +153,22 @@ export default function MatrixPage() {
             </table>
           </div>
 
+          <div className="flex flex-wrap gap-4 p-4 bg-neutral-800/30 rounded-lg border border-neutral-700/30 text-xs">
+            <span className="text-neutral-400 font-medium uppercase tracking-wider">State Legend:</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-400" /> active</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-400" /> executing</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-400" /> supervising</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-yellow-400" /> wip</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-purple-400" /> coordinating</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-neutral-500" /> none (no presence)</span>
+          </div>
+
           {cell && (
             <Card
               title={`${entityNames[cell.entityId]} — ${cell.surfaceId}`}
               icon={<Info size={16} />}
+              provenance="MOCK"
+
               headerAction={<Badge variant={cell.state === 'none' ? 'idle' : 'active'}>{cell.state}</Badge>}
             >
               <div className="space-y-3">

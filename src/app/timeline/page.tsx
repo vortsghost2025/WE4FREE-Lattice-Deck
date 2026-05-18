@@ -6,6 +6,9 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PageContent } from '@/components/layout/page-content';
 import { LayoutShell } from '@/components/layout/shell';
+import { SourceBadge } from '@/components/ui/source-badge';
+import { FreshnessMarker } from '@/components/ui/freshness-marker';
+import { computeFreshness } from '@/lib/contracts/data-truth';
 import {
   Clock, Filter, ChevronDown, ChevronUp, GitBranch,
   AlertTriangle, Shield,
@@ -80,7 +83,14 @@ export default function TimelinePage() {
   return (
     <LayoutShell title="Timeline — Evolution Audit">
       <PageContent>
-        <h1 className="sr-only">Timeline</h1>
+        <div className="mb-6">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-neutral-100">Timeline</h1>
+            <SourceBadge sourceKind="live" />
+            {data?._observedAt && <FreshnessMarker freshness={computeFreshness(data._observedAt)} observedAt={data._observedAt} />}
+          </div>
+          <p className="text-sm text-neutral-400 mt-1">Evolution audit — event stream of autonomous and operator actions across all lanes, with type and lane filtering</p>
+        </div>
         <div className="space-y-5">
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">

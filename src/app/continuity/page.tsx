@@ -7,9 +7,12 @@ import { Badge } from '@/components/ui/badge';
 import { StatusDot } from '@/components/ui/status-dot';
 import { LayoutShell } from '@/components/layout/shell';
 import { PageContent } from '@/components/layout/page-content';
+import { getProvenance } from '@/lib/utils/provenance';
+import { FreshnessMarker } from '@/components/ui/freshness-marker';
+import { computeFreshness } from '@/lib/contracts/data-truth';
 import {
   Activity, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp,
-  RefreshCw, Shield, XCircle, Lock, Unlock, ArrowRight,
+  RefreshCw, Shield, XCircle, Lock, Unlock, ArrowRight, Tag,
 } from 'lucide-react';
 
 const steps = ['STOP', 'QUARANTINE', 'COMPACT_RESTORE', 'COMPARE_1', 'SYNC', 'COMPARE_2', 'UNBLOCK'] as const;
@@ -29,19 +32,26 @@ const scMap: Record<string, string> = {
   red: 'bg-red-500/15 text-red-400 border-red-500/30',
 };
 
+function GateCircle({ completed, failed, active }: { completed: boolean; failed: boolean; active: boolean }) {
+  if (completed) return 'bg-green-500 text-white';
+  if (failed) return 'bg-red-500 text-white';
+  if (active) return 'bg-indigo-500 text-white animate-pulse';
+  return 'bg-neutral-800 text-neutral-400';
+}
+
 function GateProgress({ state }: { state: { currentStep: string; status: string; passRate: number | null } }) {
   const ci = steps.indexOf(state.currentStep as any);
   return (
     <div className="flex items-center gap-1">
       {steps.map((step, i) => {
-        const ia = i === ci, ic = i < ci, ifa = state.status === 'red' && ia;
+        const isCurrent = i === ci, isCompleted = i < ci, isFailed = state.status === 'red' && isCurrent;
         return (
           <div key={step} className="flex flex-col items-center">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${ic ? 'bg-green-500 text-white' : ifa ? 'bg-red-500 text-white' : ia ? 'bg-indigo-500 text-white animate-pulse' : 'bg-neutral-800 text-neutral-400'}`}>
-              {ic ? <CheckCircle2 size={14} /> : stepIcons[step]}
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${GateCircle({ completed: isCompleted, failed: isFailed, active: isCurrent })}`}>
+              {isCompleted ? <CheckCircle2 size={14} /> : stepIcons[step]}
             </div>
-                  <span className="text-xs mt-1 text-neutral-400 hidden lg:block">{stepLabels[step]}</span>
-                  {i < steps.length - 1 && <ArrowRight size={12} className="text-neutral-400 mx-0.5 hidden lg:block" />}
+            <span className="text-xs mt-1 text-neutral-400 hidden lg:block">{stepLabels[step]}</span>
+            {i < steps.length - 1 && <ArrowRight size={12} className="text-neutral-400 mx-0.5 hidden lg:block" />}
           </div>
         );
       })}
@@ -69,7 +79,10 @@ export default function ContinuityPage() {
   return (
     <LayoutShell title="Continuity — Restore Gate View">
       <PageContent>
-        <h1 className="sr-only">Continuity</h1>
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-neutral-100">Continuity</h1>
+          <p className="text-sm text-neutral-400 mt-1">Restore gate pipeline — compact/restore/compare/sync/unblock states across all lanes with pass-rate monitoring</p>
+        </div>
         <div className="space-y-5">
           <div className="flex items-center justify-between">
             <div>
@@ -80,19 +93,19 @@ export default function ContinuityPage() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Card title="Green" icon={<CheckCircle2 size={16} />}>
+            <Card title="Green" icon={<CheckCircle2 size={16} />} provenance={getProvenance(data)}>
               <Metric label="Lanes" value={data.continuity.filter(c => c.status === 'green').length} className="text-green-400" />
               <span className="text-sm text-neutral-400 mt-1">healthy</span>
             </Card>
-            <Card title="Yellow" icon={<AlertTriangle size={16} />}>
+            <Card title="Yellow" icon={<AlertTriangle size={16} />} provenance={getProvenance(data)}>
               <Metric label="Lanes" value={data.continuity.filter(c => c.status === 'yellow').length} className="text-yellow-400" />
               <span className="text-sm text-neutral-400 mt-1">caution</span>
             </Card>
-            <Card title="Red" icon={<XCircle size={16} />}>
+            <Card title="Red" icon={<XCircle size={16} />} provenance={getProvenance(data)}>
               <Metric label="Lanes" value={data.continuity.filter(c => c.status === 'red').length} className="text-red-400" />
               <span className="text-sm text-neutral-400 mt-1">action needed</span>
             </Card>
-            <Card title="Avg Pass Rate" icon={<Activity size={16} />}>
+            <Card title="Avg Pass Rate" icon={<Activity size={16} />} provenance={getProvenance(data)}>
               <Metric label="%" value={(data.continuity.reduce((a, c) => a + (c.passRate || 0), 0) / data.continuity.length).toFixed(1)} className="text-indigo-400" />
               <span className="text-sm text-neutral-400 mt-1">across lanes</span>
             </Card>
@@ -100,7 +113,7 @@ export default function ContinuityPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div className="lg:col-span-2">
-              <Card title="Gate Pipeline" icon={<Activity size={16} />}>
+              <Card title="Gate Pipeline" icon={<Activity size={16} />} provenance={getProvenance(data)}>
                 <div className="overflow-x-auto py-2">
                   <div className="min-w-[600px]">
                     {data.continuity.map((state) => (
@@ -108,6 +121,7 @@ export default function ContinuityPage() {
                         <div className="flex items-center gap-3">
                           <div className="w-28 text-right">
                             <span className="text-sm font-semibold text-neutral-100">{state.laneId.charAt(0).toUpperCase() + state.laneId.slice(1)}</span>
+                            <div className="flex justify-end"><FreshnessMarker freshness={computeFreshness(state.lastUpdated)} observedAt={state.lastUpdated} /></div>
                           </div>
                           <div className="flex-1 min-w-0">
                             <GateProgress state={state} />
@@ -132,29 +146,38 @@ export default function ContinuityPage() {
               </Card>
             </div>
             <div className="lg:col-span-1">
-              <Card title="Blockers & Alerts" icon={<AlertTriangle size={16} />}>
+              <Card title="Blockers & Alerts" icon={<AlertTriangle size={16} />} provenance={getProvenance(data)}>
                 <div className="space-y-3">
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-red-500/5 border border-red-500/20">
-                    <XCircle size={18} className="text-red-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-sm font-medium text-red-400">Library — UNBLOCK DENIED</div>
-                      <div className="text-sm text-neutral-400">Restore comparison at 88.2%. Graph index scope explosion unresolved.</div>
+                  {data.continuity.filter(c => c.status === 'red').length === 0 && data.continuity.filter(c => c.status === 'yellow').length === 0 ? (
+                    <div className="flex items-start gap-3 p-3 rounded-lg bg-green-500/5 border border-green-500/20">
+                      <CheckCircle2 size={18} className="text-green-400 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-sm font-medium text-green-400">All Clear</div>
+                        <div className="text-sm text-neutral-400">No blockers or warnings across any lane.</div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-yellow-500/5 border border-yellow-500/20">
-                    <AlertTriangle size={18} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-sm font-medium text-yellow-400">Library — Branch Divergence</div>
-                      <div className="text-sm text-neutral-400">feat/graph-index-scope is 5 ahead / 3 behind main.</div>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-neutral-900 border border-neutral-700/30">
-                    <RefreshCw size={18} className="text-neutral-400 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-sm font-medium text-neutral-300">Control Plane — Behind by 2</div>
-                      <div className="text-sm text-neutral-400">Git: 0 ahead, 2 behind main.</div>
-                    </div>
-                  </div>
+                  ) : (
+                    <>
+                      {data.continuity.filter(c => c.status === 'red').map(c => (
+                        <div key={c.laneId} className="flex items-start gap-3 p-3 rounded-lg bg-red-500/5 border border-red-500/20">
+                          <XCircle size={18} className="text-red-400 flex-shrink-0 mt-0.5" />
+                          <div>
+                            <div className="text-sm font-medium text-red-400">{c.laneId} — Blocked</div>
+                            <div className="text-sm text-neutral-400">{c.details || `Pass rate: ${c.passRate}%`}</div>
+                          </div>
+                        </div>
+                      ))}
+                      {data.continuity.filter(c => c.status === 'yellow').map(c => (
+                        <div key={c.laneId} className="flex items-start gap-3 p-3 rounded-lg bg-yellow-500/5 border border-yellow-500/20">
+                          <AlertTriangle size={18} className="text-yellow-400 flex-shrink-0 mt-0.5" />
+                          <div>
+                            <div className="text-sm font-medium text-yellow-400">{c.laneId} — Caution</div>
+                            <div className="text-sm text-neutral-400">{c.details || `Pass rate: ${c.passRate}%`}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  )}
                 </div>
               </Card>
             </div>
