@@ -14,8 +14,12 @@ describe('getProvenance', () => {
     expect(getProvenance({ _provenance: 'ERROR' })).toBe('ERROR');
   });
 
+  it('returns STALE when data has _provenance === "STALE"', () => {
+    expect(getProvenance({ _provenance: 'STALE' })).toBe('STALE');
+  });
+
   it('returns MOCK for unknown _provenance values', () => {
-    expect(getProvenance({ _provenance: 'STALE' })).toBe('MOCK');
+    expect(getProvenance({ _provenance: 'GARBAGE' })).toBe('MOCK');
   });
 
   it('returns MOCK when data is null', () => {

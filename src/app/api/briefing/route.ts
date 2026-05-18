@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   let summary: any = null;
-  let provenance: 'LIVE' | 'PARTIAL' | 'ERROR' = 'LIVE';
+  let provenance: 'LIVE' | 'PARTIAL' | 'STALE' | 'ERROR' = 'LIVE';
 
   try {
     const p = path.resolve(process.cwd(), '..', 'WE4FREE-Control-Plane', 'headless-observations', 'latest-summary.json');
@@ -39,6 +39,8 @@ export async function GET() {
     provenance = 'ERROR';
   } else if (headless.provenance === 'PARTIAL') {
     provenance = 'PARTIAL';
+  } else if (headless.provenance === 'STALE') {
+    provenance = 'STALE';
   }
 
   const now = new Date().toISOString();

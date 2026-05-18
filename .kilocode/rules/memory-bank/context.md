@@ -1,6 +1,6 @@
 # WE4FREE Lattice Deck — Project Context
 
-## Current State (2026-05-16 T22:20)
+## Current State (2026-05-18 T03:25)
 
 ### What's Built (Stage 1 → Stage 2 — Live Data Observatory)
 - **Next.js 16** app router, strict TypeScript, Tailwind CSS dark theme
@@ -10,16 +10,16 @@
 - **5th lane (kucoin)**: Added to `LaneId` type, visible in all dashboard data flows alongside archivist/kernel/library/swarmmind
 - **Briefing contract**: `src/lib/contracts/briefing.ts` — five-card BriefingResponse (Since Last Checked, Active Now, Needs Sean, Autonomy Progress, Most Important Insight)
 - **Contract types**: `src/lib/contracts/types.ts` — wire-safe response shapes for all API surfaces
-- **Build**: Zero TS errors, 94/94 tests pass (pre-existing Windows worker crash prevents `next build`)
+- **Build**: Zero TS errors, 95/95 tests pass (pre-existing Windows worker crash prevents `next build`)
 
 ### Headless-Sync Adapter (Stage 2 — Real Data Backbone)
-- **`src/lib/services/headless-sync.ts`**: NEW — reads `latest-summary.json` (4 monitoring lanes) + SSH for kucoin data + local git status. Returns `HeadlessSyncResult` with provenance (`'LIVE'|'PARTIAL'|'ERROR'`). **SERVER-ONLY** (imports `child_process`).
+- **`src/lib/services/headless-sync.ts`**: NEW — reads `latest-summary.json` (4 monitoring lanes) + SSH for kucoin data + local git status. Returns `HeadlessSyncResult` with provenance (`'LIVE'|'PARTIAL'|'ERROR'|'STALE'`). **SERVER-ONLY** (imports `child_process`).
 - Exports: `syncHeadlessData()`, `getLaneRepoPaths()`, types (`HeadlessLaneData`, `KucoinSessionState`, `KucoinHeartbeat`, `KucoinData`, `HeadlessHostMeta`, `HeadlessProvenance`, `HeadlessSyncResult`)
 - **Data sources**: (1) `S:/WE4FREE-Control-Plane/headless-observations/latest-summary.json` — 4 lanes, (2) SSH to `100.95.40.99` for kucoin SESSION_STATE + heartbeat, (3) local git repos on S: drive
 
 ### Git-Commit Adapter (Real Data Wiring — Stage 1.5→2)
 - **`src/lib/services/git-commit-adapter.ts`**: reads real git log via `execSync`, parses into `GitCommitRaw[]`, transforms into `TimelineEventContract[]`
-- `inferLaneId` — now recognizes `/\bkucoin\b/` before falling back to `kernel`
+- `inferLaneId` — now recognizes `/\bkucoin\b/` before falling back to `'unknown'`
 - `getGitTimelineEvents` — wired into `fetchTimeline()` for ALL 5 local repos (via `getLaneRepoPaths()`)
 - **SERVER-ONLY** (imports `child_process`)
 
@@ -32,7 +32,7 @@
   - `fetchContinuity()`: derived from headless lane status + kucoin heartbeat/session data, all 5 lanes
   - `fetchBriefingData()`: composes from real data
 - **`src/lib/hooks/useData.ts`**: FULLY REWRITTEN — fetches from API routes via `fetch()` (not direct server imports). `Promise.all` for parallel execution, `useCallback` for refresh, `cancelled` flag for cleanup. Fixes client/server boundary violation.
-- **`src/app/api/briefing/route.ts`**: UPDATED — imports `syncHeadlessData`, 5-lane `rawLanes`/`allLanes` replace 4-lane `lanes`. All 5 briefing cards iterate over 5 lanes including kucoin. Provenance: `'LIVE'|'PARTIAL'|'ERROR'`.
+- **`src/app/api/briefing/route.ts`**: UPDATED — imports `syncHeadlessData`, 5-lane `rawLanes`/`allLanes` replace 4-lane `lanes`. All 5 briefing cards iterate over 5 lanes including kucoin. Provenance: `'LIVE'|'PARTIAL'|'STALE'|'ERROR'`.
 - **`src/lib/contracts/briefing.ts`**: Line 474: `${cpActiveLaneCount}/${status.lanes.length}` (was hardcoded `/4`)
 - **`src/app/matrix/page.tsx`**: Added `kucoin: 'Kucoin'` to `entityNames`
 - **`src/lib/types.ts`**: `'kucoin'` added to `LaneId` type union
@@ -84,7 +84,7 @@
 - Headless-sync adapter uses `execSync` for SSH calls (`ssh we4free@100.95.40.99 cat /path`) and `fs.readFileSync` for local JSON
 - Server-only modules (`child_process`, `fs`) isolated in `headless-sync.ts` + `git-commit-adapter.ts` + `git-status-adapter.ts` — never imported client-side
 - Client/server boundary enforced: `useData.ts` fetches from API routes, never imports server-only `dataAdapter.ts` directly
-- Data provenance tracked via `HeadlessProvenance`: `'LIVE'` (all sources OK), `'PARTIAL'` (SSH failed but summary available), `'ERROR'` (all sources failed)
+- Data provenance tracked via `HeadlessProvenance`: `'LIVE'` (all sources OK), `'PARTIAL'` (SSH failed but summary available), `'STALE'` (summary file older than 10 min), `'ERROR'` (all sources failed)
 - Git event ids prefixed `git-` + shortHash for namespace separation
 - Card 1 type badge colors: PROGRESSION=emerald, REGRESSION=red, REPAIR=blue, UNDO=orange, INFRASTRUCTURE=surface, RECONCILIATION=purple, DUPLICATION=yellow, OVERWRITE=pink
 
@@ -221,7 +221,7 @@
 ### 2026-05-16 — Collaborator Diagrams Updated
 - **Scope**: Updated `S:/kucoin-lane/docs/COLLABORATOR_DIAGRAMS.md` to reflect actual deployment state after SSH discovery on headless (100.95.40.99)
 - **Key findings injected**:
-  - kucoin lane is NOT running — COLD_START, Phase D done, E+F queued
+  - kucoin lane is NOT running — COLD_START, campaign at `GO_TEST_PHASE_N` (Phases A-D PASS, Phase E+ WAITING, live trading FORBIDDEN). Session data stale (last update 2026-05-17T19:38Z). Not registered in `latest-summary.json` lanes; managed as separate campaign. Code correctly maps COLD_START → idle/gray.
   - 4 monitoring lanes (archivist, kernel, library, swarmmind) are the active infrastructure on headless (16 systemd daemons)
   - No Docker, no nginx, no web servers on headless
   - Lattice Deck (Next.js) exists on Windows only — not deployed to headless
@@ -262,6 +262,56 @@
 - **Scope**: Deleted `src/lib/mock-data.ts` — no longer imported anywhere after Stage 2 data adapter rewrite
 - **Verification**: `tsc --noEmit` clean, `bun lint` clean (0 errors), `vitest run` 89/89 pass (9 suites)
 - **Files deleted**: `src/lib/mock-data.ts`
+
+### 2026-05-18 — Phase 5 Code Review: 11 Fixes Applied
+- **Scope**: Addressed all actionable findings from automated code review of Phase 5 changes
+- **Fix 1**: Removed `\brig\b` regex typo from control-plane lane detection in `git-commit-adapter.ts`
+- **Fix 2**: Replaced `Math.random()` with `crypto.randomUUID().substring(0,8)` in `dataAdapter.ts`
+- **Fix 3**: Added `isClean?: boolean` (optional) to `GitState` interface in `types.ts`
+- **Fix 4**: Changed `inferLaneId` fallback from `'kernel'` to `'unknown'` — avoids masking unrecognized lanes
+- **Fix 5**: Moved `---COMMIT---` delimiter to start of git format string, changed split pattern — eliminates trailing empty block
+- **Fix 6**: Changed `inferClassification` default from `'operator'` to `'autonomous'` — most commits are AI-driven
+- **Fix 7**: Added `console.error()` logging in `readGitLog` fallback path — no more silent failures
+- **Fix 8**: Added `.slice(0, 500)` cap in `fetchTimeline` — prevents unbounded event arrays
+- **Fix 9**: Refactored `buildBriefingFromStatus` into 6 smaller named helpers
+- **Fix 10**: Added `'STALE'` to `HeadlessProvenance` type and wired stale → STALE provenance (was incorrectly `'PARTIAL'`)
+- **Fix 11**: Added `'STALE'` to `_provenance` union in `TimelineResponse` and `ContinuityResponse` types
+- **Test updates**: Updated 5 tests in `git-commit-adapter.test.ts` and `headless-sync.test.ts` to match new behavior
+- **Verification**: `tsc --noEmit` clean, `bun lint` clean (0 errors), `vitest run` 94/94 pass (9 suites)
+- **Commit**: `24e5344` on main — pushed to origin
+- **Files modified**: `git-commit-adapter.ts`, `dataAdapter.ts`, `headless-sync.ts`, `types.ts`, `briefing.ts`, `git-commit-adapter.test.ts`, `headless-sync.test.ts`
+
+### 2026-05-18 — Post-Commit Review of `24e5344`
+- **Scope**: Narrow verification review of claimed-complete Phase 5 code review fixes after push to `main`
+- **Verification rerun**:
+  - `bun run typecheck` clean
+  - `bun run lint` clean
+  - `bunx vitest run` clean (`94/94` passing, 9 suites)
+  - Focused regression run clean: `git-commit-adapter.test.ts`, `headless-sync.test.ts`, `provenance.test.ts`, `use-provenance-settings.test.ts`
+- **Important note**: `bun run test` / `bun test` is watch-mode in this repo; use `bunx vitest run` for non-interactive verification
+- **Findings discovered**:
+  - `src/lib/utils/provenance.ts` still maps `_provenance: 'STALE'` to `'MOCK'` because `getProvenance()` does not recognize `STALE`
+  - `tests/utils/provenance.test.ts` was updated to assert the incorrect downgrade (`STALE -> MOCK`), so the suite currently locks in the bug
+  - `src/app/api/briefing/route.ts` still types local provenance as `'LIVE' | 'PARTIAL' | 'ERROR'` and never propagates `headless.provenance === 'STALE'`
+  - `src/lib/services/dataAdapter.ts` applies `.slice(0, 500)` before lane/type/hour filtering in `fetchTimeline()`, which can hide valid matches when the unfiltered event pool exceeds 500 entries
+- **Conclusion**: Commit `24e5344` is mostly sound and passes verification, but it is not fully correct. Provenance truthfulness around `STALE` is still incomplete, and timeline capping is applied at the wrong stage.
+
+### 2026-05-18 — STALE Provenance + Timeline Cap + Truth-Surface Audit
+- **Scope**: Fixed 4 correctness issues remaining after commit 24e5344, then performed truth-surface audit of KuCoin state representation
+- **Fix 1**: Wired `STALE` in `src/lib/utils/provenance.ts` — added `if (data?._provenance === 'STALE') return 'STALE'` before MOCK fallthrough
+- **Fix 2**: Updated `tests/utils/provenance.test.ts` — STALE now asserts `'STALE'` (not `'MOCK'`); added separate test for unknown values → `'MOCK'`
+- **Fix 3**: Propagated `STALE` in `src/app/api/briefing/route.ts` — expanded provenance type to `'LIVE'|'PARTIAL'|'STALE'|'ERROR'`; added `else if (headless.provenance === 'STALE') { provenance = 'STALE' }` branch
+- **Fix 4**: Moved 500-event cap in `src/lib/services/dataAdapter.ts` `fetchTimeline()` — `.slice(0, 500)` now runs AFTER lane/type/hour filtering (was before, causing valid filtered matches to be hidden)
+- **Verification**: `bun run typecheck` clean, `bun run lint` clean, `bunx vitest run` 95/95 pass (9 suites, +1 net from new unknown→MOCK test)
+- **Truth-surface audit findings**:
+  - KuCoin is NOT a running lane — campaign at `GO_TEST_PHASE_N` (Phases A-D PASS, E+ WAITING, live trading FORBIDDEN)
+  - Not in `latest-summary.json` lanes (only archivist/kernel/library/swarmmind); not in control-plane config
+  - Session data stale (last update 2026-05-17T19:38Z); agent has produced 0 cycle/audit/return artifacts
+  - Code's COLD_START → idle mapping is **truthful** — KuCoin IS in COLD_START
+  - Memory bank line 224 updated with precise campaign state (was "Phase D done, E+F queued")
+  - `docs/KUCOIN_LANE_UI_TRUTH_AUDIT.md` remains accurate — no changes needed
+  - No code surfaces falsely imply KuCoin is running/monitored
+- **Files modified**: `src/lib/utils/provenance.ts`, `tests/utils/provenance.test.ts`, `src/app/api/briefing/route.ts`, `src/lib/services/dataAdapter.ts`, `.kilocode/rules/memory-bank/context.md`
 
 ### 2026-05-16 — Phase 5: Route-by-Route Degraded State Upgrade
 - **Scope**: Executed `docs/may161005pm.txt` Phase 5 — added provenance badges, freshness markers, and source kind labels to all remaining routes

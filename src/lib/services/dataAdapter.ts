@@ -237,7 +237,7 @@ export function fetchTimeline(hours?: number, lane?: EntityId | 'all', type?: Ev
 
   allEvents.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-  let filtered = allEvents.slice(0, 500);
+  let filtered = allEvents;
 
   if (lane && lane !== 'all') {
     filtered = filtered.filter(e => e.laneId === lane);
@@ -251,6 +251,8 @@ export function fetchTimeline(hours?: number, lane?: EntityId | 'all', type?: Ev
     const cutoff = Date.now() - hours * 60 * 60 * 1000;
     filtered = filtered.filter(e => new Date(e.timestamp).getTime() >= cutoff);
   }
+
+  filtered = filtered.slice(0, 500);
 
   return {
     events: filtered,
