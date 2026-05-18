@@ -7,6 +7,7 @@ import type {
   LanesResponse,
   MessagesResponse,
   ContinuityResponse,
+  MatrixResponse,
 } from '@/lib/contracts/types';
 
 interface UseDataReturn {
@@ -15,6 +16,7 @@ interface UseDataReturn {
   lanes: LanesResponse | null;
   messages: MessagesResponse | null;
   continuity: ContinuityResponse | null;
+  matrix: MatrixResponse | null;
   loading: boolean;
   refresh: () => void;
 }
@@ -37,6 +39,7 @@ export function useData(
   const [lanes, setLanes] = useState<LanesResponse | null>(null);
   const [messages, setMessages] = useState<MessagesResponse | null>(null);
   const [continuity, setContinuity] = useState<ContinuityResponse | null>(null);
+  const [matrix, setMatrix] = useState<MatrixResponse | null>(null);
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
@@ -54,14 +57,16 @@ export function useData(
       fetchJson<MessagesResponse>('/api/messages'),
       fetchJson<ContinuityResponse>('/api/continuity'),
       fetchJson<TimelineResponse>(`/api/timeline?${params.toString()}`),
+      fetchJson<MatrixResponse>('/api/matrix'),
     ])
-      .then(([s, l, m, c, t]) => {
+      .then(([s, l, m, c, t, mx]) => {
         if (cancelled) return;
         setStatus(s);
         setLanes(l);
         setMessages(m);
         setContinuity(c);
         setTimeline(t);
+        setMatrix(mx);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -71,7 +76,7 @@ export function useData(
     return () => { cancelled = true; };
   }, [tick, opts?.timelineHours, opts?.timelineLane, opts?.timelineType]);
 
-  const loading = !status || !timeline || !lanes || !messages || !continuity;
+  const loading = !status || !timeline || !lanes || !messages || !continuity || !matrix;
 
-  return { status, timeline, lanes, messages, continuity, loading, refresh };
+  return { status, timeline, lanes, messages, continuity, matrix, loading, refresh };
 }
