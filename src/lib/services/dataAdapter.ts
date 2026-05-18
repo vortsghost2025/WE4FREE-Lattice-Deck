@@ -290,6 +290,8 @@ export function fetchLanes(): LanesResponse {
 export function fetchMessages(): MessagesResponse {
   return {
     messages: [],
+    _provenance: 'LIVE',
+    _observedAt: new Date().toISOString(),
   };
 }
 

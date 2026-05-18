@@ -12,7 +12,7 @@ import { CopyButton } from '@/components/ui/copy-button';
 import { SourceBadge } from '@/components/ui/source-badge';
 import {
   Send, CheckCircle2, Clock, AlertTriangle, MessageSquare,
-  Server, LayoutDashboard, Shield, RefreshCw, Tv, Radio, ChevronDown, ChevronUp, XCircle,
+  Server, LayoutDashboard, Shield, RefreshCw, Tv, Radio, ChevronDown, ChevronUp, XCircle, Inbox,
 } from 'lucide-react';
 
 const lanes = [
@@ -66,7 +66,7 @@ function PacketPreview({ recipients, type, priority, body, requiresAction }: {
 }
 
 export default function MessagingPage() {
-  const { lanes: laneData } = useData();
+  const { lanes: laneData, messages: messagesData } = useData();
   const [recipients, setRecipients] = useState<string[]>([]);
   const [selectedSurfaces, setSelectedSurfaces] = useState<string[]>([]);
   const [messageType, setMessageType] = useState('action-required');
@@ -199,42 +199,47 @@ export default function MessagingPage() {
             )}
           </div>
 
-          <div className="lg:col-span-2">
-            <Card title="Message History" icon={<Clock size={16} />} sourceKind="mock">
-              <div className="space-y-3">
-                {laneData?.lanes?.length && (() => {
-                  const sampleMsgs: Array<{lane: string, msg: string}> = [
-                    { lane: 'archivist', msg: 'Review last 48h changes. Classify progression/regression. Return timestamped audit.' },
-                    { lane: 'library', msg: 'Sovereignty check completed. Graph index scope under investigation.' },
-                  ];
-                  return sampleMsgs.map(({ lane, msg }) => {
-                    const ld = laneData?.lanes?.find((l: any) => l.id === lane);
-                    return (
-                      <div key={lane} className="flex items-start gap-3 p-3 rounded-lg bg-neutral-900 border border-neutral-700/30">
-                        <Badge variant="info"><MessageSquare size={14} /></Badge>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium text-neutral-100">lanes/{lane}/inbox</span>
-                            <Badge variant="high">high</Badge>
-                            <Badge variant="warning">action-required</Badge>
-                          </div>
-                          <p className="text-sm text-neutral-400 mt-1">{msg}</p>
-                          <div className="flex items-center gap-4 mt-2 text-sm text-neutral-400">
-                            <span><Clock size={12} className="inline mr-0.5" />{timeAgo(new Date().toISOString())}</span>
-                            <span className="flex items-center gap-1"><StatusDot status="active" size="sm" /> Delivered</span>
-                            <span>Read</span>
-                            <span>Acknowledged</span>
-                            <span className="text-indigo-400 hover:underline cursor-pointer">Artifact →</span>
-                          </div>
+        <div className="lg:col-span-2">
+          <Card
+            title="Message History"
+            icon={<Clock size={16} />}
+            sourceKind={messagesData?._provenance === 'LIVE' ? 'live' : 'mock'}
+            observedAt={messagesData?._observedAt ?? null}
+          >
+            <div>
+              {(messagesData?.messages?.length ?? 0) === 0 ? (
+                <div className="flex flex-col items-center justify-center py-10 text-center">
+                  <Inbox size={40} className="text-neutral-600 mb-3" />
+                  <div className="text-sm font-medium text-neutral-400">No relay messages</div>
+                  <div className="text-xs text-neutral-500 mt-1 max-w-[260px]">
+                    No message relay daemon is connected. Messages composed above will be queued locally but not delivered until a relay endpoint is configured on the headless node.
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {messagesData!.messages.map((msg) => (
+                    <div key={msg.id} className="flex items-start gap-3 p-3 rounded-lg bg-neutral-900 border border-neutral-700/30">
+                      <Badge variant="info"><MessageSquare size={14} /></Badge>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-neutral-100">{msg.to}</span>
+                          <Badge variant={msg.priority === 'critical' ? 'critical' : msg.priority === 'high' ? 'high' : 'info'}>{msg.priority}</Badge>
+                          <Badge variant={msg.requiresAction ? 'warning' : 'info'}>{msg.type}</Badge>
+                        </div>
+                        <p className="text-sm text-neutral-400 mt-1">{msg.body}</p>
+                        <div className="flex items-center gap-4 mt-2 text-sm text-neutral-400">
+                          <span><Clock size={12} className="inline mr-0.5" />{timeAgo(msg.sentAt ?? msg.createdAt)}</span>
+                          <span className="flex items-center gap-1"><StatusDot status={msg.delivered ? 'active' : 'idle'} size="sm" /> {msg.delivered ? 'Delivered' : 'Pending'}</span>
+                          {msg.acknowledged && <span>Acknowledged</span>}
                         </div>
                       </div>
-                    );
-                  });
-                    })()}
-              </div>
-              <p className="text-xs text-yellow-400/70 mt-3 italic">These are sample/demo messages for illustration — not actual sent messages.</p>
-            </Card>
-          </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+        </div>
         </div>
       </PageContent>
     </LayoutShell>
